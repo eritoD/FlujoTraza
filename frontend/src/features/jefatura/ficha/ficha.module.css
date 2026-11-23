@@ -1,0 +1,3 @@
+/* Estilos en línea del prototipo (openTech), pasados a clases. */
+.chips { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
+.cancelado { justify-self: start; }

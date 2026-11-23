@@ -1,0 +1,854 @@
+<title>Traza Ingresos</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600;700&display=swap">
+<style>
+/* Layout: barra superior fija con filtros globales; tres vistas en pestañas (Resumen, Seguimiento por área, Grupos); ficha del técnico en panel lateral. */
+:root {
+  --bg: #f3f5f8;
+  --surface: #ffffff;
+  --surface-2: #f8f9fb;
+  --fg: #141c26;
+  --fg-2: #485464;
+  --muted: #758192;
+  --line: #dde2e9;
+  --line-strong: #c5ccd6;
+  --accent: #1f5aa6;
+  --accent-ink: #184a8a;
+  --accent-soft: #e7eef8;
+
+  --good: #0ca30c; --good-ink: #0b6b1f; --good-soft: #e2f3e4;
+  --warn: #fab219; --warn-ink: #855700; --warn-soft: #fcefd0;
+  --crit: #d03b3b; --crit-ink: #a52a2a; --crit-soft: #fbe2e2;
+
+  /* rampa ordinal de estados (avance del ingreso) */
+  --st1: #86b6ef; --st2: #5598e7; --st3: #2a78d6; --st4: #1c5cab; --st5: #104281; --st6: #0d366b;
+  --st-x: #a3abb6;
+
+  --font: "IBM Plex Sans", "Segoe UI", system-ui, -apple-system, sans-serif;
+  --mono: "IBM Plex Mono", ui-monospace, "SFMono-Regular", Menlo, monospace;
+  --r: 6px;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #0f141a; --surface: #161d26; --surface-2: #1b232d; --fg: #e5eaf0; --fg-2: #aab4c0; --muted: #7f8a97;
+    --line: #26303c; --line-strong: #35414f; --accent: #6da7ec; --accent-ink: #9ec5f4; --accent-soft: #1a2a3f;
+    --good-ink: #74d483; --good-soft: #143020; --warn-ink: #f5c55a; --warn-soft: #3a2d0e; --crit-ink: #f29191; --crit-soft: #3f1d1f;
+    --st1: #184f95; --st2: #256abf; --st3: #3987e5; --st4: #6da7ec; --st5: #9ec5f4; --st6: #cde2fb; --st-x: #5d6773;
+    color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #0f141a; --surface: #161d26; --surface-2: #1b232d; --fg: #e5eaf0; --fg-2: #aab4c0; --muted: #7f8a97;
+  --line: #26303c; --line-strong: #35414f; --accent: #6da7ec; --accent-ink: #9ec5f4; --accent-soft: #1a2a3f;
+  --good-ink: #74d483; --good-soft: #143020; --warn-ink: #f5c55a; --warn-soft: #3a2d0e; --crit-ink: #f29191; --crit-soft: #3f1d1f;
+  --st1: #184f95; --st2: #256abf; --st3: #3987e5; --st4: #6da7ec; --st5: #9ec5f4; --st6: #cde2fb; --st-x: #5d6773;
+  color-scheme: dark;
+}
+
+* { box-sizing: border-box; }
+body { background: var(--bg); color: var(--fg); font-family: var(--font); font-size: 14px; line-height: 1.45; }
+body::before { content: ""; position: fixed; inset: 0 0 auto; height: env(safe-area-inset-top, 0px); z-index: 30; background: var(--surface); }
+button, select, input { font: inherit; color: inherit; }
+.num { font-variant-numeric: tabular-nums; }
+.mono { font-family: var(--mono); font-size: 12.5px; }
+.wrap { max-width: 1440px; margin: 0 auto; padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); }
+
+/* encabezado */
+header.top { position: sticky; top: env(safe-area-inset-top, 0px); z-index: 20; background: var(--surface); border-bottom: 1px solid var(--line); }
+.top-row { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding-block: 12px; flex-wrap: wrap; }
+.brand { display: flex; align-items: baseline; gap: 12px; flex-wrap: wrap; }
+.brand b { font-size: 16px; font-weight: 700; letter-spacing: -0.01em; }
+.brand span { color: var(--muted); font-size: 13px; }
+.meta { display: flex; gap: 12px; align-items: center; color: var(--fg-2); font-size: 13px; flex-wrap: wrap; }
+.tag { font-size: 11px; text-transform: uppercase; letter-spacing: .06em; border: 1px solid var(--line-strong); color: var(--muted); padding: 2px 7px; border-radius: 4px; }
+nav.tabs { display: flex; gap: 4px; overflow-x: auto; }
+nav.tabs a { padding: 10px 14px; text-decoration: none; color: var(--fg-2); font-weight: 500; border-bottom: 2px solid transparent; white-space: nowrap; }
+nav.tabs a:hover { color: var(--fg); }
+nav.tabs a[aria-current="page"] { color: var(--accent-ink); border-bottom-color: var(--accent); }
+nav.tabs a:focus-visible, button:focus-visible, select:focus-visible, input:focus-visible, tr[tabindex]:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+/* filtros */
+.filters { display: flex; gap: 10px; align-items: end; flex-wrap: wrap; padding-block: 16px 4px; }
+.field { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+.field label { font-size: 11px; text-transform: uppercase; letter-spacing: .06em; color: var(--muted); font-weight: 500; }
+.field select, .field input { height: 34px; border: 1px solid var(--line-strong); background: var(--surface); border-radius: var(--r); padding: 0 10px; min-width: 160px; max-width: 100%; }
+.field input { min-width: 200px; }
+.btn { height: 34px; border: 1px solid var(--line-strong); background: var(--surface); border-radius: var(--r); padding: 0 12px; cursor: pointer; white-space: nowrap; }
+.btn:hover { border-color: var(--accent); color: var(--accent-ink); }
+.btn.sm { height: 28px; font-size: 12.5px; padding: 0 10px; }
+.btn.link { border: 0; background: none; color: var(--accent-ink); padding: 0; height: auto; }
+.btn.link:hover { text-decoration: underline; }
+.active-filters { color: var(--muted); font-size: 13px; padding-bottom: 8px; min-height: 22px; }
+
+main { padding-block: 8px 48px; }
+section.view { display: grid; gap: 16px; }
+.grid { display: grid; gap: 16px; }
+.g-2 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.g-3-2 { grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); }
+@media (max-width: 1000px) { .g-2, .g-3-2 { grid-template-columns: minmax(0, 1fr); } }
+
+.panel { background: var(--surface); border: 1px solid var(--line); border-radius: 8px; min-width: 0; }
+.panel-h { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; padding: 14px 16px 0; flex-wrap: wrap; }
+.panel-h h2 { font-size: 15px; font-weight: 600; margin: 0; text-wrap: balance; }
+.panel-h p { margin: 2px 0 0; color: var(--muted); font-size: 12.5px; }
+.panel-b { padding: 14px 16px 16px; }
+
+/* KPIs */
+.kpis { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); background: var(--surface); border: 1px solid var(--line); border-radius: 8px; }
+.kpi { padding: 14px 16px; border-left: 1px solid var(--line); display: flex; flex-direction: column; gap: 2px; }
+.kpi:first-child { border-left: 0; }
+.kpi .k-l { font-size: 12px; color: var(--fg-2); }
+.kpi .k-v { font-size: 28px; font-weight: 600; letter-spacing: -0.02em; font-variant-numeric: tabular-nums; line-height: 1.15; }
+.kpi .k-s { font-size: 12px; color: var(--muted); }
+.kpi.alert .k-v { color: var(--crit-ink); }
+@media (max-width: 900px) { .kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); } .kpi { border-left: 0; border-top: 1px solid var(--line); } .kpi:nth-child(-n+2) { border-top: 0; } .kpi:nth-child(even) { border-left: 1px solid var(--line); } }
+
+/* barra de estados */
+.stack { display: flex; gap: 2px; height: 28px; border-radius: 4px; overflow: hidden; }
+.stack > div { min-width: 3px; cursor: pointer; }
+.stack > div:hover { filter: brightness(1.08); }
+.legend { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 6px 16px; margin-top: 14px; }
+.legend button { display: flex; align-items: center; gap: 8px; border: 0; background: none; padding: 4px 0; cursor: pointer; text-align: left; }
+.legend button:hover .lg-n { text-decoration: underline; }
+.sw { width: 10px; height: 10px; border-radius: 2px; flex: none; }
+.lg-n { color: var(--fg-2); }
+.lg-v { margin-left: auto; font-weight: 600; font-variant-numeric: tabular-nums; }
+
+/* barras por área */
+.bars { display: grid; grid-template-columns: 120px minmax(0, 1fr) 56px 64px 70px; align-items: center; gap: 10px 12px; }
+.bars .h { font-size: 11px; text-transform: uppercase; letter-spacing: .06em; color: var(--muted); }
+.bars .h.r, .bars .r { text-align: right; }
+.track { position: relative; height: 12px; background: var(--surface-2); border-radius: 0 3px 3px 0; border: 1px solid var(--line); border-left: 0; }
+.fill { height: 100%; border-radius: 0 3px 3px 0; }
+.goal { position: absolute; top: -4px; bottom: -4px; width: 0; border-left: 1.5px dashed var(--fg-2); }
+@media (max-width: 560px) { .bars { grid-template-columns: 92px minmax(0, 1fr) 44px 44px; } .bars .hide-s { display: none; } }
+
+/* chips de estado */
+.chip { display: inline-flex; align-items: center; gap: 5px; padding: 1px 8px; border-radius: 999px; font-size: 12px; font-weight: 500; white-space: nowrap; }
+.chip::before { content: ""; width: 6px; height: 6px; border-radius: 50%; background: currentColor; }
+.chip.ok { background: var(--good-soft); color: var(--good-ink); }
+.chip.warn { background: var(--warn-soft); color: var(--warn-ink); }
+.chip.crit { background: var(--crit-soft); color: var(--crit-ink); }
+.chip.neutral { background: var(--surface-2); color: var(--fg-2); border: 1px solid var(--line); }
+.state { display: inline-flex; align-items: center; gap: 6px; white-space: nowrap; font-size: 13px; }
+.state i { width: 8px; height: 8px; border-radius: 2px; display: inline-block; }
+
+/* tablas */
+.tbl-wrap { overflow-x: auto; }
+table { border-collapse: collapse; width: 100%; }
+th, td { text-align: left; padding: 9px 10px; border-bottom: 1px solid var(--line); vertical-align: middle; }
+th { font-size: 11px; text-transform: uppercase; letter-spacing: .05em; color: var(--muted); font-weight: 500; white-space: nowrap; background: var(--surface); }
+td.r, th.r { text-align: right; }
+td.c, th.c { text-align: center; }
+tbody tr.click { cursor: pointer; }
+tbody tr.click:hover td { background: var(--surface-2); }
+.sub { color: var(--muted); font-size: 12px; }
+.strong { font-weight: 600; }
+.crit-t { color: var(--crit-ink); font-weight: 600; }
+.warn-t { color: var(--warn-ink); font-weight: 600; }
+
+/* reglas de flujo */
+.rules { display: grid; gap: 0; }
+.rule { display: grid; grid-template-columns: minmax(0, 1fr) 70px 110px 92px; gap: 12px; align-items: center; padding: 10px 0; border-bottom: 1px solid var(--line); }
+.rule:last-child { border-bottom: 0; }
+.rule .t { font-weight: 500; }
+.rule .d { color: var(--muted); font-size: 12.5px; }
+.rule .mini { height: 6px; background: var(--surface-2); border: 1px solid var(--line); border-radius: 3px; overflow: hidden; }
+.rule .mini > div { height: 100%; }
+@media (max-width: 560px) { .rule { grid-template-columns: minmax(0, 1fr) 60px 88px; } .rule .mini { display: none; } }
+
+/* matriz por área */
+.matrix-tools { display: flex; justify-content: space-between; gap: 12px; flex-wrap: wrap; align-items: center; padding: 12px 16px; border-bottom: 1px solid var(--line); }
+.marks-legend { display: flex; flex-wrap: wrap; gap: 6px 14px; font-size: 12px; color: var(--fg-2); align-items: center; }
+.marks-legend span { display: inline-flex; gap: 6px; align-items: center; }
+.matrix { max-height: 70vh; overflow: auto; }
+.matrix table { width: max-content; min-width: 100%; }
+.matrix th, .matrix td { padding: 6px 6px; }
+.matrix thead th { position: sticky; z-index: 2; }
+.matrix thead tr:nth-child(1) th { top: 0; height: 32px; }
+.matrix thead tr:nth-child(2) th { top: 32px; height: 30px; }
+.matrix thead tr:nth-child(3) th { top: 62px; }
+.matrix th.area { text-align: center; border-left: 1px solid var(--line); color: var(--fg-2); font-weight: 600; }
+.matrix th.task { text-align: center; text-transform: none; letter-spacing: 0; font-size: 11.5px; color: var(--fg-2); min-width: 58px; }
+.matrix th.task small { display: block; color: var(--muted); font-family: var(--mono); font-size: 10.5px; }
+.matrix td.cellc { text-align: center; }
+.matrix .first-of-area { border-left: 1px solid var(--line); }
+.matrix .sticky-col { position: sticky; left: 0; z-index: 1; background: var(--surface); min-width: 210px; max-width: 240px; box-shadow: 1px 0 0 var(--line); }
+.matrix thead .sticky-col { z-index: 3; }
+.matrix tbody tr:hover td.sticky-col { background: var(--surface-2); }
+.matrix tr.vrow th { background: var(--surface-2); font-size: 11.5px; text-transform: none; letter-spacing: 0; }
+.matrix tr.group td { background: var(--surface-2); font-weight: 600; font-size: 12.5px; padding: 8px 10px; position: sticky; left: 0; }
+.mk { display: inline-flex; align-items: center; justify-content: center; width: 30px; height: 22px; border-radius: 4px; font-size: 11px; font-weight: 600; font-family: var(--mono); }
+.mk.ok { background: var(--good-soft); color: var(--good-ink); }
+.mk.tarde { background: var(--warn-soft); color: var(--warn-ink); }
+.mk.porvencer { border: 1.5px solid var(--warn); color: var(--warn-ink); }
+.mk.vencida { background: var(--crit); color: #fff; }
+.mk.pendiente { border: 1px solid var(--line-strong); }
+.mk.bloqueada { border: 1px dashed var(--line-strong); color: var(--muted); }
+.mk.anulada { color: var(--muted); }
+.mk svg { width: 12px; height: 12px; }
+.avance { display: flex; align-items: center; gap: 8px; }
+.avance .bar { width: 64px; height: 6px; background: var(--surface-2); border: 1px solid var(--line); border-radius: 3px; overflow: hidden; }
+.avance .bar > div { height: 100%; background: var(--accent); }
+
+/* grupos */
+.minstack { display: flex; gap: 2px; height: 12px; width: 180px; border-radius: 2px; overflow: hidden; }
+.heat td.hc { text-align: center; font-variant-numeric: tabular-nums; }
+.hc .cnt { display: inline-block; min-width: 44px; padding: 3px 6px; border-radius: 4px; }
+.hc .cnt.ok { background: var(--good-soft); color: var(--good-ink); }
+.hc .cnt.warn { background: var(--warn-soft); color: var(--warn-ink); }
+.hc .cnt.crit { background: var(--crit-soft); color: var(--crit-ink); }
+.hc .cnt.none { color: var(--muted); }
+
+/* gráfico días a operativo */
+svg.chart { width: 100%; height: auto; display: block; }
+svg.chart text { fill: var(--muted); font-family: var(--font); font-size: 11px; }
+svg.chart .lbl { fill: var(--fg); font-weight: 600; font-size: 12px; }
+svg.chart .grid { stroke: var(--line); stroke-width: 1; }
+svg.chart .ref { stroke: var(--fg-2); stroke-width: 1.5; stroke-dasharray: 4 3; }
+svg.chart .ref-crit { stroke: var(--crit); stroke-width: 1.5; stroke-dasharray: 4 3; }
+svg.chart .bar { fill: var(--accent); }
+svg.chart .hit { fill: transparent; cursor: default; }
+
+/* panel lateral */
+.scrim { position: fixed; inset: 0; background: rgba(10, 16, 24, .38); z-index: 40; }
+aside.drawer { position: fixed; top: 0; right: 0; bottom: 0; width: min(640px, 100vw); background: var(--surface); z-index: 41; border-left: 1px solid var(--line); display: flex; flex-direction: column; padding-top: env(safe-area-inset-top, 0px); padding-bottom: env(safe-area-inset-bottom, 0px); padding-right: env(safe-area-inset-right, 0px); }
+.dr-h { padding: 18px 20px 14px; border-bottom: 1px solid var(--line); display: grid; gap: 10px; }
+.dr-h .row { display: flex; justify-content: space-between; align-items: start; gap: 12px; }
+.dr-h h3 { margin: 0; font-size: 19px; font-weight: 600; }
+.dr-facts { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; }
+.dr-facts div span { display: block; font-size: 11px; text-transform: uppercase; letter-spacing: .05em; color: var(--muted); }
+.dr-facts div b { font-weight: 500; font-size: 13.5px; }
+@media (max-width: 520px) { .dr-facts { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+.dr-b { overflow-y: auto; padding: 16px 20px 28px; display: grid; gap: 20px; align-content: start; }
+.dr-b h4 { margin: 0 0 8px; font-size: 12px; text-transform: uppercase; letter-spacing: .06em; color: var(--muted); font-weight: 500; }
+.steps { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 4px; }
+.steps div { border-top: 3px solid var(--line); padding-top: 6px; font-size: 11.5px; color: var(--muted); }
+.steps div.done { border-top-color: var(--accent); color: var(--fg-2); }
+.steps div.cur { border-top-color: var(--accent); color: var(--fg); font-weight: 600; }
+.steps div small { display: block; font-family: var(--mono); font-size: 10.5px; color: var(--muted); font-weight: 400; }
+.dr-b table td, .dr-b table th { padding: 7px 6px; }
+.dr-b tr.areah td { background: var(--surface-2); font-weight: 600; font-size: 12px; color: var(--fg-2); }
+
+/* tooltip */
+#tip { position: fixed; z-index: 60; pointer-events: none; background: var(--fg); color: var(--bg); padding: 7px 10px; border-radius: 5px; font-size: 12px; max-width: 280px; white-space: pre-line; line-height: 1.4; box-shadow: 0 4px 14px rgba(0,0,0,.18); }
+
+.toast { position: fixed; bottom: calc(20px + env(safe-area-inset-bottom, 0px)); left: 50%; transform: translateX(-50%); background: var(--fg); color: var(--bg); padding: 8px 14px; border-radius: 6px; z-index: 70; font-size: 13px; }
+.empty { padding: 28px 16px; text-align: center; color: var(--muted); }
+@media (prefers-reduced-motion: no-preference) { aside.drawer:not([hidden]) { animation: slide .18s ease-out; } @keyframes slide { from { transform: translateX(24px); opacity: .6; } } }
+</style>
+
+<header class="top">
+  <div class="wrap">
+    <div class="top-row">
+      <div class="brand"><b>Ingresos de técnicos</b><span>Jefatura de proyecto · Seguimiento de incorporación</span></div>
+      <div class="meta"><span id="today-label"></span><span class="tag">Datos de ejemplo</span></div>
+    </div>
+    <nav class="tabs" aria-label="Vistas">
+      <a href="#resumen" data-view="resumen">Resumen</a>
+      <a href="#seguimiento" data-view="seguimiento">Seguimiento por área</a>
+      <a href="#grupos" data-view="grupos">Grupos de ingreso</a>
+    </nav>
+  </div>
+</header>
+
+<div class="wrap">
+  <div class="filters">
+    <div class="field"><label for="f-proyecto">Proyecto</label><select id="f-proyecto"></select></div>
+    <div class="field"><label for="f-grupo">Grupo de ingreso</label><select id="f-grupo"></select></div>
+    <div class="field"><label for="f-estado">Estado</label><select id="f-estado"></select></div>
+    <div class="field"><label for="f-area">Área con pendientes</label><select id="f-area"></select></div>
+    <div class="field"><label for="f-q">Buscar técnico</label><input id="f-q" type="search" placeholder="Nombre"></div>
+    <button class="btn" id="f-clear" type="button">Limpiar filtros</button>
+  </div>
+  <div class="active-filters" id="active-filters"></div>
+</div>
+
+<main class="wrap">
+  <!-- RESUMEN -->
+  <section class="view" id="v-resumen">
+    <div class="kpis" id="kpis"></div>
+
+    <div class="grid g-3-2">
+      <div class="panel">
+        <div class="panel-h"><div><h2>Dónde están los técnicos</h2><p>Estado actual de cada ingreso. Haz clic en un estado para ver el detalle.</p></div></div>
+        <div class="panel-b"><div class="stack" id="stack"></div><div class="legend" id="legend"></div></div>
+      </div>
+      <div class="panel">
+        <div class="panel-h"><div><h2>Días hábiles hasta quedar operativo</h2><p>Promedio por grupo de ingreso, contado desde el Día D.</p></div></div>
+        <div class="panel-b" id="chart-dias"></div>
+      </div>
+    </div>
+
+    <div class="grid g-2">
+      <div class="panel">
+        <div class="panel-h"><div><h2>Cumplimiento por área</h2><p>Tareas cerradas dentro del plazo sobre las que ya debían estar cerradas. Meta: 90%.</p></div></div>
+        <div class="panel-b"><div class="bars" id="bars-area"></div></div>
+      </div>
+      <div class="panel">
+        <div class="panel-h"><div><h2>Cumplimiento del flujo</h2><p>Reglas del proceso de ingreso y cuántos casos las respetan.</p></div></div>
+        <div class="panel-b"><div class="rules" id="rules"></div></div>
+      </div>
+    </div>
+
+    <div class="panel">
+      <div class="panel-h"><div><h2>Pendientes por responsable</h2><p>Tareas vencidas o por vencer, agrupadas por la persona que debe cerrarlas. Ordenado por atraso.</p></div></div>
+      <div class="panel-b"><div class="tbl-wrap" id="resp"></div></div>
+    </div>
+  </section>
+
+  <!-- SEGUIMIENTO -->
+  <section class="view" id="v-seguimiento" hidden>
+    <div class="panel">
+      <div class="matrix-tools">
+        <div class="marks-legend" id="marks-legend"></div>
+        <div style="display:flex; gap:10px; align-items:center; flex-wrap:wrap">
+          <div class="field" style="flex-direction:row; align-items:center; gap:8px"><label for="m-sort">Ordenar</label>
+            <select id="m-sort" style="min-width:150px"><option value="riesgo">Mayor atraso</option><option value="dia">Día D</option><option value="nombre">Nombre</option><option value="avance">Menor avance</option></select></div>
+          <label style="display:flex; gap:6px; align-items:center; font-size:13px"><input type="checkbox" id="m-group" checked> Agrupar por grupo de ingreso</label>
+        </div>
+      </div>
+      <div class="matrix" id="matrix"></div>
+    </div>
+  </section>
+
+  <!-- GRUPOS -->
+  <section class="view" id="v-grupos" hidden>
+    <div class="panel">
+      <div class="panel-h"><div><h2>Avance por grupo de ingreso</h2><p>Cada grupo reúne a los técnicos con el mismo Día D. Meta: operativos en D+5, máximo D+10.</p></div></div>
+      <div class="panel-b"><div class="tbl-wrap" id="grupos-tbl"></div></div>
+    </div>
+    <div class="panel">
+      <div class="panel-h"><div><h2>Tareas vencidas por grupo y área</h2><p>Número de tareas vencidas. El color indica el porcentaje de tareas a tiempo del área en ese grupo.</p></div></div>
+      <div class="panel-b"><div class="tbl-wrap" id="heat"></div></div>
+    </div>
+  </section>
+</main>
+
+<div class="scrim" id="scrim" hidden></div>
+<aside class="drawer" id="drawer" hidden aria-label="Ficha del técnico"></aside>
+<div id="tip" hidden></div>
+<div class="toast" id="toast" hidden></div>
+
+<script>
+(function () {
+  "use strict";
+
+  /* ---------- fechas (días hábiles) ---------- */
+  const TODAY = new Date(2026, 10, 12, 12);
+  const MES = ["ene","feb","mar","abr","may","jun","jul","ago","sep","oct","nov","dic"];
+  const DIA = ["domingo","lunes","martes","miércoles","jueves","viernes","sábado"];
+  const isWk = d => d.getDay() !== 0 && d.getDay() !== 6;
+  function addBD(d, n) { const r = new Date(d); const s = n < 0 ? -1 : 1; let c = Math.abs(n); while (c > 0) { r.setDate(r.getDate() + s); if (isWk(r)) c--; } return r; }
+  function bd(a, b) { // días hábiles de a hasta b
+    if (sameDay(a, b)) return 0;
+    const s = b > a ? 1 : -1; let n = 0; const r = new Date(a);
+    while (!sameDay(r, b)) { r.setDate(r.getDate() + s); if (isWk(r)) n += s; }
+    return n;
+  }
+  function sameDay(a, b) { return a.getFullYear() === b.getFullYear() && a.getMonth() === b.getMonth() && a.getDate() === b.getDate(); }
+  const maxD = (...ds) => new Date(Math.max(...ds.filter(Boolean).map(Number)));
+  const fmt = d => d ? d.getDate() + " " + MES[d.getMonth()] : "—";
+  const fmtRel = n => n === 0 ? "D" : n > 0 ? "D+" + n : "D−" + (-n);
+  const pct = (a, b) => b ? Math.round(a / b * 100) : null;
+
+  /* ---------- modelo del proceso ---------- */
+  const AREAS = ["RRHH", "Proyectos", "Capacitación", "Logística", "TI", "Flota", "Acreditación"];
+  const TASKS = [
+    { id: "contrato", area: "RRHH", name: "Firma de contrato", short: "Contrato", off: -3 },
+    { id: "asig", area: "Proyectos", name: "Confirma asignación y Día D", short: "Asignación", off: -3 },
+    { id: "agenda", area: "Capacitación", name: "Agenda de cursos", short: "Agenda", off: -3 },
+    { id: "achs", area: "Capacitación", name: "Curso ACHS", short: "ACHS", off: 1, course: true },
+    { id: "caemOn", area: "Capacitación", name: "CAEM online", short: "CAEM on.", off: 2, course: true },
+    { id: "facil", area: "Capacitación", name: "Inducción Fácil", short: "Fácil", off: 3, course: true },
+    { id: "caemPr", area: "Capacitación", name: "CAEM práctico", short: "CAEM pr.", off: 4, deps: ["epp", "caemOn"], course: true },
+    { id: "epp", area: "Logística", name: "EPP por talla", short: "EPP", off: -1 },
+    { id: "suite", area: "Logística", name: "Cuenta Suite", short: "Suite", off: 0, deps: ["cuenta"] },
+    { id: "herr", area: "Logística", name: "Entrega de herramientas", short: "Herram.", off: 5, deps: ["caemPr"] },
+    { id: "cuenta", area: "TI", name: "Cuenta y correo", short: "Cuenta", off: -1, deps: ["contrato"] },
+    { id: "cel", area: "TI", name: "Entrega de celular", short: "Celular", off: 5, deps: ["caemPr"] },
+    { id: "reserva", area: "Flota", name: "Reserva de camioneta", short: "Reserva", off: 2 },
+    { id: "entrega", area: "Flota", name: "Entrega de camioneta", short: "Entrega", off: 5, deps: ["caemPr", "reserva"] },
+    { id: "acred", area: "Acreditación", name: "Acreditación ante mandante", short: "Acredit.", off: 5 }
+  ];
+  const TBYID = Object.fromEntries(TASKS.map(t => [t.id, t]));
+  const SIM_ORDER = ["contrato","asig","agenda","epp","cuenta","reserva","acred","achs","caemOn","facil","caemPr","suite","herr","cel","entrega"];
+  const STATES = [
+    { id: "preaviso", name: "Pre-aviso", c: "--st1" },
+    { id: "contratado", name: "Contratado", c: "--st2" },
+    { id: "preparacion", name: "En preparación", c: "--st3" },
+    { id: "induccion", name: "En inducción", c: "--st4" },
+    { id: "equipamiento", name: "Equipamiento", c: "--st5" },
+    { id: "operativo", name: "Operativo", c: "--st6" },
+    { id: "cancelado", name: "Cancelado", c: "--st-x" }
+  ];
+  const SBYID = Object.fromEntries(STATES.map(s => [s.id, s]));
+  const PROJECTS = ["FTTH Región Norte", "Mantención HFC Centro", "Instalaciones Hogar Sur"];
+  const CARGOS = ["Técnico instalador", "Técnico de mantención", "Técnico fusionador"];
+  const RESP = {
+    RRHH: () => "Daniela Rojas",
+    Proyectos: () => "Jefatura de proyecto",
+    "Capacitación": () => "Marcela Fuentes",
+    "Logística": p => p === "Instalaciones Hogar Sur" ? "Camila Vera" : "Jorge Muñoz",
+    TI: () => "Felipe Contreras",
+    Flota: p => p === "FTTH Región Norte" ? "Ricardo Soto" : "Andrés Pizarro",
+    "Acreditación": () => "Paula Herrera"
+  };
+  const PROFILE = { // prob. a tiempo, atraso máximo (días hábiles)
+    RRHH: [0.95, 2], Proyectos: [0.9, 2], "Capacitación": [0.97, 1], "Logística": [0.76, 6], TI: [0.88, 3], Flota: [0.72, 5], "Acreditación": [0.7, 6]
+  };
+
+  /* ---------- datos de ejemplo (semilla fija) ---------- */
+  let seed = 20261112;
+  const rnd = () => { seed |= 0; seed = seed + 0x6D2B79F5 | 0; let t = Math.imul(seed ^ seed >>> 15, 1 | seed); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
+  const ri = (a, b) => a + Math.floor(rnd() * (b - a + 1));
+  const pick = a => a[Math.floor(rnd() * a.length)];
+  const NAMES = ["Matías Araya","Sebastián Cortés","Nicolás Reyes","Benjamín Tapia","Cristóbal Gómez","Diego Vásquez","Felipe Navarro","Tomás Silva","Ignacio Morales","Joaquín Castillo","Vicente Rojas","Martín Espinoza","Rodrigo Carrasco","Javier Sepúlveda","Gonzalo Díaz","Francisco Muñoz","Esteban Valenzuela","Camilo Figueroa","Luis Pérez","Bastián Torres","Héctor Leiva","Pablo Gutiérrez","Mauricio Jara","Álvaro Salinas","Daniel Fuentes","Kevin Bravo","Alexis Riquelme","Claudio Olivares","Fernanda Lagos","Valentina Soto","Carlos Ibáñez","Marco Cáceres","Sergio Alarcón","Patricio Vera","Eduardo Hidalgo","Simón Bustos","Raúl Paredes"];
+  const COHORTS = [[2026,9,12,4],[2026,9,19,5],[2026,9,26,6],[2026,10,2,5],[2026,10,9,7],[2026,10,16,6],[2026,10,23,4]]
+    .map(([y,m,d,n]) => { const D = new Date(y, m, d, 12); return { id: "g" + (m + 1) + "-" + d, D, n, name: "Ingreso " + fmt(D) }; });
+
+  const techs = [];
+  let ni = 0;
+  COHORTS.forEach(g => {
+    for (let i = 0; i < g.n; i++) {
+      const proyecto = pick(PROJECTS);
+      const t = { id: ni + 1, name: NAMES[ni++], proyecto, cargo: pick(CARGOS), grupo: g.id, D: g.D, tasks: {} };
+      let pre = addBD(g.D, -ri(2, 7)); if (pre > TODAY) pre = new Date(TODAY);
+      t.pre = pre;
+      t.cancelado = (g.id === COHORTS[5].id && i === 2);
+      SIM_ORDER.forEach(id => {
+        const def = TBYID[id];
+        const due = addBD(g.D, def.off);
+        let [pOk, late] = PROFILE[def.area];
+        if (def.area === "Logística" && proyecto === "Instalaciones Hogar Sur") pOk -= 0.15;
+        const delay = rnd() < pOk ? (def.course ? 0 : -ri(0, 2)) : ri(1, late);
+        let when = addBD(due, delay);
+        if (def.off < 0 && when < pre) when = new Date(pre);
+        if (def.course && when < g.D) when = new Date(g.D);
+        const depDates = (def.deps || []).map(d => t.tasks[d].when);
+        if (depDates.length) when = maxD(when, ...depDates);
+        t.tasks[id] = { id, due, when };
+      });
+      // estado de cada tarea a la fecha
+      TASKS.forEach(def => {
+        const k = t.tasks[def.id];
+        k.resp = RESP[def.area](proyecto);
+        if (t.cancelado) { k.status = "anulada"; k.done = null; return; }
+        k.done = k.when <= TODAY ? k.when : null;
+        const blockers = (def.deps || []).filter(d => t.tasks[d].when > TODAY);
+        k.blockers = blockers;
+        if (k.done) { k.late = Math.max(0, bd(k.due, k.done)); k.status = k.late > 0 ? "tarde" : "ok"; }
+        else if (blockers.length) { k.status = "bloqueada"; k.late = TODAY > k.due ? bd(k.due, TODAY) : 0; }
+        else if (TODAY > k.due && !sameDay(TODAY, k.due)) { k.status = "vencida"; k.late = bd(k.due, TODAY); }
+        else if (bd(TODAY, k.due) <= 1) { k.status = "porvencer"; k.late = 0; }
+        else { k.status = "pendiente"; k.late = 0; }
+      });
+      techs.push(derive(t));
+    }
+  });
+
+  function derive(t) {
+    const T = t.tasks;
+    const doneAll = TASKS.every(d => T[d.id].done);
+    if (t.cancelado) t.estado = "cancelado";
+    else if (!T.contrato.done) t.estado = "preaviso";
+    else if (TODAY < t.D) t.estado = TASKS.some(d => d.id !== "contrato" && T[d.id].done) ? "preparacion" : "contratado";
+    else if (!T.caemPr.done) t.estado = "induccion";
+    else t.estado = doneAll ? "operativo" : "equipamiento";
+    if (t.estado === "operativo") { t.opDate = maxD(...TASKS.map(d => T[d.id].done)); t.opDays = bd(t.D, t.opDate); }
+    const list = Object.values(T);
+    t.nVencidas = list.filter(k => k.status === "vencida").length;
+    t.nPorVencer = list.filter(k => k.status === "porvencer").length;
+    t.nBloq = list.filter(k => k.status === "bloqueada" && k.late > 0).length;
+    t.maxLate = Math.max(0, ...list.filter(k => k.status === "vencida").map(k => k.late));
+    t.nDone = list.filter(k => k.done).length;
+    t.avance = Math.round(t.nDone / TASKS.length * 100);
+    t.dia = bd(t.D, TODAY);
+    t.semaforo = t.estado === "cancelado" || t.estado === "operativo" ? null : t.nVencidas ? "crit" : t.nPorVencer ? "warn" : "ok";
+    return t;
+  }
+
+  /* ---------- filtros ---------- */
+  const F = { proyecto: "", grupo: "", estado: "", area: "", q: "" };
+  const $ = s => document.querySelector(s);
+  const esc = s => String(s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+  const cohortById = Object.fromEntries(COHORTS.map(c => [c.id, c]));
+
+  function fillSelect(id, opts, all) { $(id).innerHTML = `<option value="">${all}</option>` + opts.map(([v, l]) => `<option value="${esc(v)}">${esc(l)}</option>`).join(""); }
+  fillSelect("#f-proyecto", PROJECTS.map(p => [p, p]), "Todos los proyectos");
+  fillSelect("#f-grupo", COHORTS.map(c => [c.id, c.name + " (D " + fmt(c.D) + ")"]), "Todos los grupos");
+  fillSelect("#f-estado", STATES.map(s => [s.id, s.name]).concat([["riesgo", "Con tareas vencidas"]]), "Todos los estados");
+  fillSelect("#f-area", AREAS.map(a => [a, a]), "Todas las áreas");
+
+  function filtered(ignoreEstado) {
+    const q = F.q.trim().toLowerCase();
+    return techs.filter(t =>
+      (!F.proyecto || t.proyecto === F.proyecto) &&
+      (!F.grupo || t.grupo === F.grupo) &&
+      (ignoreEstado || !F.estado || (F.estado === "riesgo" ? t.nVencidas > 0 : t.estado === F.estado)) &&
+      (!F.area || TASKS.some(d => d.area === F.area && ["vencida", "porvencer"].includes(t.tasks[d.id].status))) &&
+      (!q || t.name.toLowerCase().includes(q)));
+  }
+  function setFilter(k, v) { F[k] = v; const el = $("#f-" + k); if (el) el.value = v; renderAll(); }
+  ["proyecto", "grupo", "estado", "area"].forEach(k => $("#f-" + k).addEventListener("change", e => { F[k] = e.target.value; renderAll(); }));
+  $("#f-q").addEventListener("input", e => { F.q = e.target.value; renderAll(); });
+  $("#f-clear").addEventListener("click", () => { Object.keys(F).forEach(k => { F[k] = ""; const el = $("#f-" + k); if (el) el.value = ""; }); renderAll(); });
+
+  /* ---------- métricas ---------- */
+  function areaStats(list, area) {
+    let venc = 0, onTime = 0, vencibles = 0, lateSum = 0, lateN = 0, porVencer = 0;
+    list.forEach(t => TASKS.filter(d => d.area === area).forEach(d => {
+      const k = t.tasks[d.id];
+      if (k.status === "anulada") return;
+      if (k.status === "porvencer") porVencer++;
+      const debia = k.due <= TODAY;
+      if (!debia) return;
+      if (k.status === "bloqueada") return; // atraso atribuible a otra área
+      vencibles++;
+      if (k.status === "ok") onTime++;
+      if (k.status === "vencida") venc++;
+      if (k.status === "tarde" || k.status === "vencida") { lateSum += k.late; lateN++; }
+    }));
+    return { venc, onTime, vencibles, porVencer, pct: pct(onTime, vencibles), avgLate: lateN ? lateSum / lateN : 0 };
+  }
+  const level = p => p == null ? "neutral" : p >= 90 ? "ok" : p >= 75 ? "warn" : "crit";
+  const levelTxt = { ok: "Cumple", warn: "En riesgo", crit: "No cumple", neutral: "Sin datos" };
+
+  /* ---------- íconos ---------- */
+  const ICON_CHECK = '<svg viewBox="0 0 12 12" fill="none" aria-hidden="true"><path d="M2.5 6.3l2.2 2.2 4.8-5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+  function mark(k, def) {
+    const lab = { ok: "Cerrada a tiempo", tarde: "Cerrada con atraso", porvencer: "Vence hoy o mañana", vencida: "Vencida", pendiente: "Pendiente", bloqueada: "Esperando otra tarea", anulada: "Anulada" }[k.status];
+    let tip = `${def.name} · ${def.area}\n${lab}\nPlazo: ${fmt(k.due)} (${fmtRel(def.off)})`;
+    if (k.done) tip += `\nCerrada: ${fmt(k.done)}` + (k.late ? ` · ${k.late} d de atraso` : "");
+    if (k.status === "vencida") tip += `\nAtraso: ${k.late} días hábiles`;
+    if (k.status === "bloqueada") tip += `\nEspera: ${k.blockers.map(b => TBYID[b].name + " (" + TBYID[b].area + ")").join(", ")}` + (k.late ? `\nPlazo superado por dependencia` : "");
+    if (k.status !== "anulada") tip += `\nResponsable: ${k.resp}`;
+    let inner = "";
+    if (k.status === "ok" || k.status === "tarde") inner = ICON_CHECK;
+    else if (k.status === "vencida") inner = "+" + k.late;
+    else if (k.status === "porvencer") inner = bd(TODAY, k.due) === 0 ? "hoy" : "1d";
+    else if (k.status === "bloqueada") inner = "···";
+    else if (k.status === "anulada") inner = "—";
+    return `<span class="mk ${k.status}" data-tip="${esc(tip)}" aria-label="${esc(def.short + ": " + lab)}">${inner}</span>`;
+  }
+  function statePill(id) { const s = SBYID[id]; return `<span class="state"><i style="background:var(${s.c})"></i>${s.name}</span>`; }
+  function semChip(t) {
+    if (!t.semaforo) return `<span class="chip neutral">${t.estado === "operativo" ? "Completo" : "Cancelado"}</span>`;
+    if (t.semaforo === "crit") return `<span class="chip crit">${t.nVencidas} vencida${t.nVencidas > 1 ? "s" : ""}</span>`;
+    if (t.semaforo === "warn") return `<span class="chip warn">Por vencer</span>`;
+    return `<span class="chip ok">Al día</span>`;
+  }
+  function diaTxt(t) {
+    if (t.estado === "operativo") return `Operativo en ${fmtRel(t.opDays)}`;
+    if (t.estado === "cancelado") return "—";
+    return t.dia < 0 ? `Ingresa en ${-t.dia} d` : `Día ${fmtRel(t.dia)}`;
+  }
+
+  /* ---------- RESUMEN ---------- */
+  function renderResumen() {
+    const all = filtered(false);
+    const live = all.filter(t => t.estado !== "cancelado");
+    const enProceso = live.filter(t => t.estado !== "operativo");
+    const riesgo = enProceso.filter(t => t.nVencidas > 0);
+    const ops = live.filter(t => t.estado === "operativo");
+    const avgDias = ops.length ? ops.reduce((s, t) => s + t.opDays, 0) / ops.length : null;
+    let tv = 0, to = 0; AREAS.forEach(a => { const s = areaStats(live, a); tv += s.vencibles; to += s.onTime; });
+    const totVenc = live.reduce((s, t) => s + t.nVencidas, 0);
+    const preD = enProceso.filter(t => t.dia < 0).length;
+    $("#kpis").innerHTML = [
+      ["Técnicos en proceso", enProceso.length, `${preD} aún no ingresan · ${enProceso.length - preD} en terreno`, ""],
+      ["Con tareas vencidas", riesgo.length, `${totVenc} tareas vencidas en total`, riesgo.length ? "alert" : ""],
+      ["Operativos", ops.length, `de ${live.length} ingresos del período`, ""],
+      ["Días a operativo", avgDias == null ? "—" : avgDias.toFixed(1).replace(".", ","), "promedio · meta 5, máximo 10", avgDias > 10 ? "alert" : ""],
+      ["Tareas a tiempo", tv ? pct(to, tv) + "%" : "—", `${to} de ${tv} con plazo cumplido`, pct(to, tv) < 75 ? "alert" : ""]
+    ].map(([l, v, s, c]) => `<div class="kpi ${c}"><span class="k-l">${l}</span><span class="k-v">${v}</span><span class="k-s">${s}</span></div>`).join("");
+
+    // estados
+    const base = filtered(true);
+    const counts = STATES.map(s => ({ s, n: base.filter(t => t.estado === s.id).length }));
+    const tot = base.length || 1;
+    $("#stack").innerHTML = counts.filter(c => c.n).map(c => `<div style="flex:${c.n};background:var(${c.s.c})" data-tip="${esc(c.s.name + ": " + c.n + " técnico" + (c.n > 1 ? "s" : "") + " (" + Math.round(c.n / tot * 100) + "%)")}" data-estado="${c.s.id}"></div>`).join("") || `<div style="flex:1;background:var(--surface-2)"></div>`;
+    $("#legend").innerHTML = counts.map(c => `<button type="button" data-estado="${c.s.id}"><span class="sw" style="background:var(${c.s.c})"></span><span class="lg-n">${c.s.name}</span><span class="lg-v">${c.n}</span></button>`).join("");
+    document.querySelectorAll("#stack [data-estado], #legend [data-estado]").forEach(el => el.addEventListener("click", () => { setFilter("estado", el.dataset.estado); location.hash = "seguimiento"; }));
+
+    // áreas
+    $("#bars-area").innerHTML = `<span class="h">Área</span><span class="h">A tiempo</span><span class="h r">%</span><span class="h r">Vencidas</span><span class="h r hide-s">Atraso prom.</span>` +
+      AREAS.map(a => {
+        const s = areaStats(live, a); const lv = level(s.pct);
+        const col = lv === "ok" ? "var(--good)" : lv === "warn" ? "var(--warn)" : lv === "crit" ? "var(--crit)" : "var(--line)";
+        const tip = `${a}\n${s.onTime} de ${s.vencibles} tareas a tiempo\n${s.venc} vencidas · ${s.porVencer} por vencer\nAtraso promedio: ${s.avgLate.toFixed(1)} días hábiles`;
+        return `<span class="strong">${a}</span>
+          <div class="track" data-tip="${esc(tip)}"><div class="fill" style="width:${s.pct || 0}%;background:${col}"></div><span class="goal" style="left:90%"></span></div>
+          <span class="r num ${lv === "crit" ? "crit-t" : lv === "warn" ? "warn-t" : ""}">${s.pct == null ? "—" : s.pct + "%"}</span>
+          <span class="r num">${s.venc ? `<button class="btn link crit-t" type="button" data-area="${a}">${s.venc}</button>` : "0"}</span>
+          <span class="r num sub hide-s">${s.avgLate ? s.avgLate.toFixed(1).replace(".", ",") + " d" : "—"}</span>`;
+      }).join("");
+    document.querySelectorAll("#bars-area [data-area]").forEach(b => b.addEventListener("click", () => { setFilter("area", b.dataset.area); location.hash = "seguimiento"; }));
+
+    renderRules(live);
+    renderDiasChart(live);
+    renderResp(live);
+  }
+
+  function renderRules(live) {
+    const caemDue = live.filter(t => t.tasks.caemPr.due <= TODAY);
+    const eppOk = caemDue.filter(t => t.tasks.epp.done && t.tasks.epp.done <= t.tasks.caemPr.due).length;
+    const caemOk = caemDue.filter(t => t.tasks.caemPr.status === "ok").length;
+    const aviso = live.filter(t => bd(t.pre, t.D) >= 3).length;
+    const suiteN = live.filter(t => t.tasks.suite.done && t.tasks.cuenta.done);
+    const suiteOk = suiteN.filter(t => bd(t.tasks.cuenta.done, t.tasks.suite.done) <= 1).length;
+    const w1 = live.filter(t => t.estado === "operativo" || t.dia > 5);
+    const w1ok = w1.filter(t => t.estado === "operativo" && t.opDays <= 5).length;
+    const w2 = live.filter(t => t.estado === "operativo" || t.dia > 10);
+    const w2ok = w2.filter(t => t.estado === "operativo" && t.opDays <= 10).length;
+    const R = [
+      ["Aviso con anticipación", "Pre-aviso al menos 3 días hábiles antes del Día D", aviso, live.length],
+      ["EPP antes del CAEM práctico", "Logística entrega EPP antes de la fecha del práctico", eppOk, caemDue.length],
+      ["CAEM práctico en D+4", "El curso práctico se realiza en la fecha planificada", caemOk, caemDue.length],
+      ["Cuenta Suite tras cuenta TI", "Logística crea Suite a más tardar 1 día después de TI", suiteOk, suiteN.length],
+      ["Operativo en 1 semana", "Técnico con todo entregado a más tardar en D+5", w1ok, w1.length],
+      ["Operativo en 2 semanas", "Plazo máximo aceptado: D+10", w2ok, w2.length]
+    ];
+    $("#rules").innerHTML = R.map(([t, d, a, b]) => {
+      const p = pct(a, b); const lv = level(p);
+      const col = lv === "ok" ? "var(--good)" : lv === "warn" ? "var(--warn)" : "var(--crit)";
+      return `<div class="rule"><div><div class="t">${t}</div><div class="d">${d}</div></div>
+        <div class="num r" style="text-align:right"><span class="strong">${b ? a + "/" + b : "—"}</span></div>
+        <div class="mini" data-tip="${esc(t + ": " + (p == null ? "sin casos" : p + "% cumple"))}"><div style="width:${p || 0}%;background:${col}"></div></div>
+        <div style="text-align:right"><span class="chip ${lv}">${p == null ? "Sin casos" : p + "%"}</span></div></div>`;
+    }).join("");
+  }
+
+  function renderDiasChart(live) {
+    const rows = COHORTS.filter(c => !F.grupo || c.id === F.grupo).map(c => {
+      const m = live.filter(t => t.grupo === c.id);
+      const ops = m.filter(t => t.estado === "operativo");
+      const avg = ops.length ? ops.reduce((s, t) => s + t.opDays, 0) / ops.length : null;
+      return { c, m: m.length, ops: ops.length, avg, max: ops.length ? Math.max(...ops.map(t => t.opDays)) : null };
+    }).filter(r => r.m);
+    if (!rows.length) { $("#chart-dias").innerHTML = `<div class="empty">Sin técnicos para los filtros elegidos.</div>`; return; }
+    const W = 560, H = 230, L = 34, Rt = 92, T = 16, B = 40;
+    const yMax = Math.max(12, Math.ceil(Math.max(0, ...rows.map(r => r.avg || 0)) / 2) * 2 + 2);
+    const y = v => T + (H - T - B) * (1 - v / yMax);
+    const bw = (W - L - Rt) / rows.length;
+    let s = `<svg class="chart" viewBox="0 0 ${W} ${H}" role="img" aria-label="Días hábiles promedio hasta quedar operativo por grupo">`;
+    for (let v = 0; v <= yMax; v += 2) s += `<line class="grid" x1="${L}" x2="${W - Rt}" y1="${y(v)}" y2="${y(v)}"/><text x="${L - 6}" y="${y(v) + 4}" text-anchor="end">${v}</text>`;
+    rows.forEach((r, i) => {
+      const cx = L + bw * i + bw / 2, w = Math.min(38, bw * 0.55);
+      if (r.avg != null) {
+        const top = y(r.avg), h = y(0) - top;
+        s += `<path class="bar" d="M${cx - w / 2},${y(0)} V${top + 4} q0,-4 4,-4 H${cx + w / 2 - 4} q4,0 4,4 V${y(0)} Z"/>`;
+        s += `<text class="lbl" x="${cx}" y="${top - 6}" text-anchor="middle">${r.avg.toFixed(1).replace(".", ",")}</text>`;
+      } else {
+        s += `<text x="${cx}" y="${y(0) - 8}" text-anchor="middle">en curso</text>`;
+      }
+      s += `<text x="${cx}" y="${H - B + 16}" text-anchor="middle">${fmt(r.c.D)}</text><text x="${cx}" y="${H - B + 30}" text-anchor="middle">${r.ops}/${r.m} op.</text>`;
+      const tip = `${r.c.name}\n${r.ops} de ${r.m} operativos` + (r.avg != null ? `\nPromedio: ${r.avg.toFixed(1)} días hábiles\nMáximo: ${r.max} días` : "\nNingún técnico operativo aún");
+      s += `<rect class="hit" x="${L + bw * i}" y="${T}" width="${bw}" height="${H - T - B + 32}" data-tip="${esc(tip)}"/>`;
+    });
+    s += `<line class="ref" x1="${L}" x2="${W - Rt}" y1="${y(5)}" y2="${y(5)}"/><text x="${W - Rt + 6}" y="${y(5) + 4}">Meta D+5</text>`;
+    s += `<line class="ref-crit" x1="${L}" x2="${W - Rt}" y1="${y(10)}" y2="${y(10)}"/><text x="${W - Rt + 6}" y="${y(10) + 4}">Máximo D+10</text>`;
+    s += `<line stroke="var(--line-strong)" x1="${L}" x2="${W - Rt}" y1="${y(0)}" y2="${y(0)}"/></svg>`;
+    $("#chart-dias").innerHTML = s;
+  }
+
+  function renderResp(live) {
+    const by = {};
+    live.forEach(t => TASKS.forEach(d => {
+      const k = t.tasks[d.id];
+      if (k.status !== "vencida" && k.status !== "porvencer") return;
+      const key = k.resp + "|" + d.area;
+      (by[key] = by[key] || { resp: k.resp, area: d.area, items: [] }).items.push({ t, d, k });
+    }));
+    const rows = Object.values(by).map(r => ({ ...r, venc: r.items.filter(i => i.k.status === "vencida").length, pv: r.items.filter(i => i.k.status === "porvencer").length, max: Math.max(0, ...r.items.map(i => i.k.late)), techs: [...new Set(r.items.map(i => i.t.name))] }))
+      .sort((a, b) => b.venc - a.venc || b.max - a.max || b.pv - a.pv);
+    if (!rows.length) { $("#resp").innerHTML = `<div class="empty">No hay tareas vencidas ni por vencer con los filtros actuales.</div>`; return; }
+    window.__respRows = rows;
+    $("#resp").innerHTML = `<table><thead><tr><th>Responsable</th><th>Área</th><th class="r">Vencidas</th><th class="r">Por vencer</th><th class="r">Mayor atraso</th><th>Técnicos afectados</th><th></th></tr></thead><tbody>` +
+      rows.map((r, i) => `<tr><td class="strong">${esc(r.resp)}</td><td>${r.area}</td>
+        <td class="r num ${r.venc ? "crit-t" : ""}">${r.venc}</td><td class="r num ${r.pv ? "warn-t" : ""}">${r.pv}</td>
+        <td class="r num">${r.max ? r.max + " d" : "—"}</td>
+        <td><span data-tip="${esc(r.items.map(it => `${it.t.name} · ${it.d.name} · ${it.k.status === "vencida" ? "vencida hace " + it.k.late + " d" : "vence " + fmt(it.k.due)}`).join("\n"))}">${esc(r.techs.slice(0, 3).join(", "))}${r.techs.length > 3 ? ` <span class="sub">y ${r.techs.length - 3} más</span>` : ""}</span></td>
+        <td class="r"><button class="btn sm" type="button" data-copy="${i}">Copiar recordatorio</button></td></tr>`).join("") + `</tbody></table>`;
+    document.querySelectorAll("[data-copy]").forEach(b => b.addEventListener("click", () => copyReminder(window.__respRows[+b.dataset.copy], b)));
+  }
+
+  function copyReminder(r, btn) {
+    const first = r.resp === "Jefatura de proyecto" ? "equipo" : r.resp.split(" ")[0];
+    const lines = r.items.sort((a, b) => b.k.late - a.k.late).map(it => `• ${it.d.name} – ${it.t.name} (${cohortById[it.t.grupo].name}, ${it.t.proyecto}): ` + (it.k.status === "vencida" ? `vencida desde el ${fmt(it.k.due)}, ${it.k.late} día${it.k.late > 1 ? "s" : ""} hábil${it.k.late > 1 ? "es" : ""} de atraso` : `vence el ${fmt(it.k.due)}`));
+    const txt = `Hola ${first}:\n\nAl ${fmt(TODAY)} tenemos estas tareas de ${r.area} pendientes para los nuevos ingresos:\n\n${lines.join("\n")}\n\n¿Me confirmas fecha de cierre para cada una? Gracias.`;
+    const ok = () => { toast("Recordatorio copiado"); btn.textContent = "Copiado"; setTimeout(() => btn.textContent = "Copiar recordatorio", 1800); };
+    const fallback = () => { const ta = document.createElement("textarea"); ta.value = txt; ta.style.position = "fixed"; ta.style.opacity = "0"; document.body.appendChild(ta); ta.select(); let done = false; try { done = document.execCommand("copy"); } catch (e) {} ta.remove(); done ? ok() : toast("No se pudo copiar. Selecciona el texto manualmente."); };
+    try { navigator.clipboard.writeText(txt).then(ok, fallback); } catch (e) { fallback(); }
+  }
+
+  /* ---------- SEGUIMIENTO (matriz) ---------- */
+  $("#marks-legend").innerHTML = [
+    ["ok", ICON_CHECK, "A tiempo"], ["tarde", ICON_CHECK, "Cerrada con atraso"], ["porvencer", "1d", "Por vencer"], ["vencida", "+2", "Vencida (días)"], ["pendiente", "", "Pendiente"], ["bloqueada", "···", "Espera otra tarea"]
+  ].map(([c, i, l]) => `<span><span class="mk ${c}">${i}</span>${l}</span>`).join("");
+  $("#m-sort").addEventListener("change", renderMatrix);
+  $("#m-group").addEventListener("change", renderMatrix);
+
+  function renderMatrix() {
+    let list = filtered(false);
+    const sort = $("#m-sort").value;
+    const cmp = {
+      riesgo: (a, b) => b.nVencidas - a.nVencidas || b.maxLate - a.maxLate || b.nPorVencer - a.nPorVencer || a.avance - b.avance,
+      dia: (a, b) => a.D - b.D || a.name.localeCompare(b.name),
+      nombre: (a, b) => a.name.localeCompare(b.name),
+      avance: (a, b) => a.avance - b.avance
+    }[sort];
+    list = list.slice().sort(cmp);
+    if (!list.length) { $("#matrix").innerHTML = `<div class="empty">Ningún técnico coincide con los filtros.</div>`; return; }
+    const cols = AREAS.map(a => ({ a, ts: TASKS.filter(t => t.area === a) }));
+    const nCols = 4 + TASKS.length;
+    let h = `<table><thead><tr><th class="sticky-col" rowspan="2">Técnico</th><th rowspan="2">Estado</th><th rowspan="2">Avance</th><th rowspan="2">Semáforo</th>` +
+      cols.map(c => `<th class="area" colspan="${c.ts.length}"${F.area === c.a ? ' style="color:var(--accent-ink)"' : ""}>${c.a}</th>`).join("") + `</tr><tr>` +
+      cols.map(c => c.ts.map((t, i) => `<th class="task${i === 0 ? " first-of-area" : ""}" title="${esc(t.name)}">${t.short}<small>${fmtRel(t.off)}</small></th>`).join("")).join("") + `</tr>`;
+    // fila resumen: vencidas por tarea
+    h += `<tr class="vrow"><th class="sticky-col">Vencidas en la selección</th><th></th><th></th><th></th>` + cols.map(c => c.ts.map((t, i) => {
+      const n = list.filter(x => x.tasks[t.id].status === "vencida").length;
+      return `<th class="c${i === 0 ? " first-of-area" : ""}"><span class="${n ? "crit-t" : "sub"}">${n || "·"}</span></th>`;
+    }).join("")).join("") + `</tr></thead><tbody>`;
+
+    const row = t => `<tr class="click" tabindex="0" data-tech="${t.id}">
+      <td class="sticky-col"><div class="strong">${esc(t.name)}</div><div class="sub">${esc(t.proyecto)} · ${diaTxt(t)}</div></td>
+      <td>${statePill(t.estado)}</td>
+      <td><div class="avance"><div class="bar"><div style="width:${t.avance}%"></div></div><span class="num sub">${t.nDone}/${TASKS.length}</span></div></td>
+      <td>${semChip(t)}</td>` +
+      cols.map(c => c.ts.map((d, i) => `<td class="cellc${i === 0 ? " first-of-area" : ""}">${mark(t.tasks[d.id], d)}</td>`).join("")).join("") + `</tr>`;
+
+    if ($("#m-group").checked) {
+      COHORTS.forEach(c => {
+        const g = list.filter(t => t.grupo === c.id); if (!g.length) return;
+        const v = g.reduce((s, t) => s + t.nVencidas, 0);
+        const dd = bd(c.D, TODAY);
+        h += `<tr class="group"><td colspan="${nCols}">${c.name} <span class="sub" style="font-weight:400">· Día D ${DIA[c.D.getDay()]} ${fmt(c.D)} · ${dd < 0 ? "ingresa en " + (-dd) + " días hábiles" : "hoy es " + fmtRel(dd)} · ${g.length} técnico${g.length > 1 ? "s" : ""}${v ? ` · <span class="crit-t">${v} tareas vencidas</span>` : ""}</span></td></tr>`;
+        h += g.map(row).join("");
+      });
+    } else h += list.map(row).join("");
+    $("#matrix").innerHTML = h + `</tbody></table>`;
+    document.querySelectorAll("#matrix [data-tech]").forEach(tr => {
+      tr.addEventListener("click", () => openTech(+tr.dataset.tech));
+      tr.addEventListener("keydown", e => { if (e.key === "Enter") openTech(+tr.dataset.tech); });
+    });
+  }
+
+  /* ---------- GRUPOS ---------- */
+  function renderGrupos() {
+    const all = filtered(false);
+    const rows = COHORTS.map(c => ({ c, m: all.filter(t => t.grupo === c.id) })).filter(r => r.m.length);
+    if (!rows.length) { $("#grupos-tbl").innerHTML = $("#heat").innerHTML = `<div class="empty">Sin grupos para los filtros elegidos.</div>`; return; }
+    $("#grupos-tbl").innerHTML = `<table><thead><tr><th>Grupo</th><th>Día D</th><th class="r">Técnicos</th><th>Distribución por estado</th><th class="r">Avance</th><th class="r">Operativos</th><th class="r">Vencidas</th><th>Área más atrasada</th><th></th></tr></thead><tbody>` +
+      rows.map(({ c, m }) => {
+        const live = m.filter(t => t.estado !== "cancelado");
+        const av = live.length ? Math.round(live.reduce((s, t) => s + t.avance, 0) / live.length) : 0;
+        const ops = live.filter(t => t.estado === "operativo").length;
+        const v = live.reduce((s, t) => s + t.nVencidas, 0);
+        const worst = AREAS.map(a => ({ a, s: areaStats(live, a) })).filter(x => x.s.venc).sort((x, y) => y.s.venc - x.s.venc)[0];
+        const dd = bd(c.D, TODAY);
+        const seg = STATES.map(s => ({ s, n: m.filter(t => t.estado === s.id).length })).filter(x => x.n);
+        return `<tr class="click" data-grupo="${c.id}"><td class="strong">${c.name}</td>
+          <td><span class="num">${fmt(c.D)}</span> <span class="sub">${dd < 0 ? "en " + (-dd) + " d" : fmtRel(dd)}</span></td>
+          <td class="r num">${m.length}</td>
+          <td><div class="minstack">${seg.map(x => `<div style="flex:${x.n};background:var(${x.s.c})" data-tip="${esc(x.s.name + ": " + x.n)}"></div>`).join("")}</div></td>
+          <td class="r"><div class="avance" style="justify-content:flex-end"><div class="bar"><div style="width:${av}%"></div></div><span class="num">${av}%</span></div></td>
+          <td class="r num">${ops}/${live.length}</td>
+          <td class="r num ${v ? "crit-t" : "sub"}">${v || "0"}</td>
+          <td>${worst ? `${worst.a} <span class="sub">(${worst.s.venc})</span>` : '<span class="sub">—</span>'}</td>
+          <td class="r"><button class="btn sm" type="button" data-ver="${c.id}">Ver técnicos</button></td></tr>`;
+      }).join("") + `</tbody></table>`;
+    document.querySelectorAll("#grupos-tbl [data-ver], #grupos-tbl [data-grupo]").forEach(el => el.addEventListener("click", e => { e.stopPropagation(); setFilter("grupo", el.dataset.ver || el.dataset.grupo); location.hash = "seguimiento"; }));
+
+    $("#heat").innerHTML = `<table class="heat"><thead><tr><th>Grupo</th>${AREAS.map(a => `<th class="c">${a}</th>`).join("")}<th class="c">Total</th></tr></thead><tbody>` +
+      rows.map(({ c, m }) => {
+        const live = m.filter(t => t.estado !== "cancelado");
+        let tot = 0;
+        return `<tr><td class="strong">${c.name}</td>` + AREAS.map(a => {
+          const s = areaStats(live, a); tot += s.venc;
+          const lv = s.vencibles ? level(s.pct) : "none";
+          const tip = `${c.name} · ${a}\n${s.venc} vencidas · ${s.porVencer} por vencer\n` + (s.vencibles ? `${s.pct}% a tiempo (${s.onTime}/${s.vencibles})` : "Aún sin tareas con plazo cumplido");
+          return `<td class="hc"><span class="cnt ${lv}" data-tip="${esc(tip)}">${s.vencibles ? s.venc : "·"}</span></td>`;
+        }).join("") + `<td class="hc"><span class="${tot ? "crit-t" : "sub"}">${tot}</span></td></tr>`;
+      }).join("") + `</tbody></table>
+      <div class="marks-legend" style="margin-top:12px"><span><span class="hc"><span class="cnt ok">0</span></span>90% o más a tiempo</span><span><span class="hc"><span class="cnt warn">0</span></span>75 a 89%</span><span><span class="hc"><span class="cnt crit">0</span></span>Menos de 75%</span><span class="sub">· = sin tareas con plazo cumplido</span></div>`;
+  }
+
+  /* ---------- FICHA DEL TÉCNICO ---------- */
+  function openTech(id) {
+    const t = techs.find(x => x.id === id); if (!t) return;
+    const c = cohortById[t.grupo];
+    const flow = ["preaviso", "contratado", "preparacion", "induccion", "equipamiento", "operativo"];
+    const cur = flow.indexOf(t.estado);
+    const stepDate = { preaviso: t.pre, contratado: t.tasks.contrato.done, induccion: TODAY >= t.D ? t.D : null, equipamiento: t.tasks.caemPr.done, operativo: t.opDate };
+    stepDate.preparacion = t.estado !== "preaviso" && t.estado !== "contratado" ? maxD(t.tasks.contrato.done, minDone(t)) : null;
+    const pend = TASKS.filter(d => ["vencida", "porvencer"].includes(t.tasks[d.id].status));
+    $("#drawer").innerHTML = `
+      <div class="dr-h">
+        <div class="row"><div><h3>${esc(t.name)}</h3><div class="sub">${esc(t.cargo)} · ${esc(t.proyecto)}</div></div>
+          <button class="btn sm" type="button" id="dr-close">Cerrar</button></div>
+        <div style="display:flex; gap:10px; align-items:center; flex-wrap:wrap">${statePill(t.estado)} ${semChip(t)}</div>
+        <div class="dr-facts">
+          <div><span>Grupo</span><b>${c.name}</b></div>
+          <div><span>Día D</span><b>${DIA[t.D.getDay()]} ${fmt(t.D)}</b></div>
+          <div><span>Hoy</span><b>${t.estado === "cancelado" ? "—" : t.estado === "operativo" ? "Operativo " + fmt(t.opDate) : t.dia < 0 ? "Faltan " + (-t.dia) + " d hábiles" : fmtRel(t.dia)}</b></div>
+          <div><span>Tareas</span><b>${t.nDone} de ${TASKS.length} cerradas</b></div>
+        </div>
+      </div>
+      <div class="dr-b">
+        ${t.estado === "cancelado" ? `<div class="chip neutral" style="justify-self:start">Ingreso cancelado: desiste antes de la firma de contrato</div>` : `
+        <div><h4>Recorrido</h4><div class="steps">${flow.map((s, i) => `<div class="${i < cur ? "done" : i === cur ? "cur" : ""}">${SBYID[s].name}<small>${i <= cur && stepDate[s] ? fmt(stepDate[s]) : (s === "operativo" && t.estado !== "operativo" ? "meta " + fmt(addBD(t.D, 5)) : "")}</small></div>`).join("")}</div></div>`}
+        ${pend.length ? `<div><h4>Para mover hoy</h4><table><tbody>${pend.map(d => { const k = t.tasks[d.id]; return `<tr><td>${mark(k, d)}</td><td><div class="strong">${d.name}</div><div class="sub">${d.area} · ${esc(k.resp)}</div></td><td class="r ${k.status === "vencida" ? "crit-t" : "warn-t"}">${k.status === "vencida" ? k.late + " d de atraso" : "vence " + fmt(k.due)}</td></tr>`; }).join("")}</tbody></table></div>` : ""}
+        <div><h4>Checklist por área</h4><div class="tbl-wrap"><table><thead><tr><th></th><th>Tarea</th><th>Responsable</th><th>Plazo</th><th>Cierre</th></tr></thead><tbody>
+          ${AREAS.map(a => `<tr class="areah"><td colspan="5">${a}</td></tr>` + TASKS.filter(d => d.area === a).map(d => { const k = t.tasks[d.id];
+            const dep = (d.deps || []).length ? `<div class="sub">Requiere: ${d.deps.map(x => TBYID[x].name).join(", ")}</div>` : "";
+            const cierre = k.done ? `<span class="num">${fmt(k.done)}</span>${k.late ? ` <span class="warn-t">+${k.late}</span>` : ""}` : k.status === "vencida" ? `<span class="crit-t">Vencida +${k.late}</span>` : k.status === "bloqueada" ? `<span class="sub">En espera</span>` : k.status === "anulada" ? `<span class="sub">Anulada</span>` : `<span class="sub">Pendiente</span>`;
+            return `<tr><td>${mark(k, d)}</td><td>${d.name}${dep}</td><td class="sub">${esc(k.resp)}</td><td class="num">${fmt(k.due)} <span class="sub mono">${fmtRel(d.off)}</span></td><td>${cierre}</td></tr>`; }).join("")).join("")}
+        </tbody></table></div></div>
+        <div class="sub">Pre-aviso recibido el ${fmt(t.pre)} (${bd(t.pre, t.D)} días hábiles antes del Día D).</div>
+      </div>`;
+    $("#drawer").hidden = false; $("#scrim").hidden = false;
+    $("#dr-close").addEventListener("click", closeTech); $("#dr-close").focus();
+  }
+  function minDone(t) { const ds = TASKS.filter(d => d.id !== "contrato" && t.tasks[d.id].done).map(d => t.tasks[d.id].done); return ds.length ? new Date(Math.min(...ds.map(Number))) : null; }
+  function closeTech() { $("#drawer").hidden = true; $("#scrim").hidden = true; hideTip(); }
+  $("#scrim").addEventListener("click", closeTech);
+  document.addEventListener("keydown", e => { if (e.key === "Escape" && !$("#drawer").hidden) closeTech(); });
+
+  /* ---------- tooltip ---------- */
+  const tip = $("#tip");
+  function hideTip() { tip.hidden = true; }
+  document.addEventListener("mouseover", e => { const el = e.target.closest("[data-tip]"); if (!el) { hideTip(); return; } tip.textContent = el.getAttribute("data-tip"); tip.hidden = false; });
+  document.addEventListener("mousemove", e => { if (tip.hidden) return; const r = tip.getBoundingClientRect(); let x = e.clientX + 14, y = e.clientY + 14; if (x + r.width > innerWidth - 8) x = e.clientX - r.width - 14; if (y + r.height > innerHeight - 8) y = e.clientY - r.height - 14; tip.style.left = Math.max(8, x) + "px"; tip.style.top = Math.max(8, y) + "px"; });
+  document.addEventListener("scroll", hideTip, true);
+
+  let tt; function toast(m) { const el = $("#toast"); el.textContent = m; el.hidden = false; clearTimeout(tt); tt = setTimeout(() => el.hidden = true, 2200); }
+
+  /* ---------- navegación ---------- */
+  const VIEWS = ["resumen", "seguimiento", "grupos"];
+  function route() {
+    const v = VIEWS.includes(location.hash.slice(1)) ? location.hash.slice(1) : "resumen";
+    VIEWS.forEach(x => { $("#v-" + x).hidden = x !== v; });
+    document.querySelectorAll("nav.tabs a").forEach(a => { if (a.dataset.view === v) a.setAttribute("aria-current", "page"); else a.removeAttribute("aria-current"); });
+  }
+  window.addEventListener("hashchange", route);
+
+  function renderAll() {
+    const parts = [];
+    if (F.proyecto) parts.push(F.proyecto);
+    if (F.grupo) parts.push(cohortById[F.grupo].name);
+    if (F.estado) parts.push(F.estado === "riesgo" ? "Con tareas vencidas" : SBYID[F.estado].name);
+    if (F.area) parts.push("Pendientes de " + F.area);
+    if (F.q) parts.push(`“${F.q}”`);
+    const n = filtered(false).length;
+    $("#active-filters").textContent = (parts.length ? "Filtrado por: " + parts.join(" · ") + " — " : "") + n + " técnico" + (n === 1 ? "" : "s");
+    renderResumen(); renderMatrix(); renderGrupos();
+  }
+
+  $("#today-label").textContent = "Corte: " + DIA[TODAY.getDay()] + " " + TODAY.getDate() + " de " + ["enero","febrero","marzo","abril","mayo","junio","julio","agosto","septiembre","octubre","noviembre","diciembre"][TODAY.getMonth()] + " de 2026";
+  route();
+  renderAll();
+})();
+</script>

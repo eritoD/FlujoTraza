@@ -1,0 +1,93 @@
+/* Tokens del tema oscuro "CRM Dashboard" — paleta formal (DISENO-VISUAL.md §1). Tema oscuro forzado.
+   Los nombres se conservan; solo cambian valores. Varios nombres heredados (--c-rosa, --grad-rosa,
+   --c-cian, --c-magenta…) ya no describen su tono: se re-valoraron a azules/petróleo sobrios (ver §1.2).
+   Único lugar con colores literales. */
+:root {
+  color-scheme: dark;
+
+  /* superficies y texto: casi negro azulado, neutro */
+  --bg: #0b1018;              /* fondo de página */
+  --surface: #121925;         /* tarjetas / paneles */
+  --surface-2: #18212f;       /* pistas de barras, hover de fila, filas de grupo, inputs */
+  --surface-lateral: #0e141e; /* barra lateral */
+  --fg: #e8edf4;
+  --fg-2: #b4bfcd;
+  --muted: #8b97a8;
+  --line: #243042;            /* grilla y separadores */
+  --line-strong: #33425a;     /* bordes de inputs y botones */
+
+  /* acento: azul zafiro corporativo */
+  --accent: #3b6fc4;
+  --accent-ink: #8fb4ec;      /* enlaces y texto de acento */
+  --accent-soft: #1a2a44;
+
+  /* semáforo desaturado */
+  --good: #4fa679; --good-ink: #7fc49d; --good-soft: #15291f;
+  --warn: #c9963a; --warn-ink: #ddb366; --warn-soft: #2e2615;
+  --crit: #cc6155; --crit-ink: #e08a80; --crit-soft: #331a1a;
+
+  /* rampa ordinal de estados (avance del ingreso): acero claro → azul marino, pasos de ~10 L*
+     (88/77/66/55/45/36) para que segmentos vecinos se distingan. Texto sobre segmento:
+     --on-neon en st1–st4 (≥ 5:1), --on-grad en st5–st6 (≥ 5.3:1). --st-x: gris neutro sin tono. */
+  --st1: #d6dde9; --st2: #aec0da; --st3: #84a2d0; --st4: #5885c7; --st5: #396ab5; --st6: #2b5493;
+  --st-x: #8a919b;
+
+  /* paleta de gráficos (nombres heredados, valores sobrios) */
+  --c-cian: #3f9a9c;     /* petróleo / verde azulado apagado */
+  --c-azul: #3b6fc4;     /* zafiro */
+  --c-celeste: #6f9fe0;  /* azul serie principal */
+  --c-rosa: #5fa8a6;     /* (antes rosa) teal apagado: serie secundaria */
+  --c-morado: #5b7fc0;   /* (antes morado) azul acero */
+  --c-magenta: #2b5aa8;  /* (antes magenta) azul profundo: anillo */
+  --c-violeta: #1e3a6e;  /* (antes violeta) azul marino: anillo */
+
+  /* paradas de degradados con texto encima: blanco >= 4.5:1 en ambas paradas */
+  --grad-rosa-a: #1e3a6e; --grad-rosa-b: #2b5aa8;   /* (antes rosa) azul marino → zafiro */
+  --grad-cian-a: #134e55; --grad-cian-b: #1d6b72;   /* (antes cian) petróleo */
+
+  /* degradados: misma familia de tono, baja saturación */
+  --grad-rosa: linear-gradient(135deg, var(--grad-rosa-a) 0%, var(--grad-rosa-b) 100%);
+  --grad-cian: linear-gradient(135deg, var(--grad-cian-a) 0%, var(--grad-cian-b) 100%);
+  --grad-boton: linear-gradient(180deg, #2f62b4 0%, #24529c 100%);
+  --grad-barra: linear-gradient(180deg, var(--c-celeste) 0%, var(--c-azul) 100%);   /* barras verticales */
+  --grad-barra-h: linear-gradient(90deg, var(--c-azul) 0%, var(--c-celeste) 100%);  /* barras horizontales */
+  --grad-anillo: linear-gradient(135deg, var(--c-magenta) 0%, var(--c-violeta) 100%);
+  --grad-ok: linear-gradient(90deg, #3b7d5b 0%, var(--good) 100%);
+  --grad-warn: linear-gradient(90deg, #9a7230 0%, var(--warn) 100%);
+  --grad-crit: linear-gradient(90deg, #96443c 0%, var(--crit) 100%);
+  --banda-activa: linear-gradient(90deg, rgba(59, 111, 196, .26) 0%, rgba(59, 111, 196, .06) 100%);
+
+  /* series de gráficos */
+  --graf-1: var(--c-celeste);   /* serie principal: línea sólida azul */
+  --graf-2: var(--c-rosa);      /* serie secundaria: línea punteada teal */
+  --graf-3: var(--c-morado);
+  --graf-4: var(--c-cian);
+  --graf-grid: var(--line);
+
+  /* tinta sobre fondos de color */
+  --on-grad: #ffffff;   /* texto sobre --grad-rosa / --grad-cian / --grad-boton */
+  --on-neon: #0b1018;   /* texto sobre rellenos medios (segmentos de dona, .mk.vencida) */
+  --focus: #8fb4ec;     /* contorno de foco visible */
+
+  /* sombras: planas y oscuras; los "brillos" quedan neutralizados (nombres heredados) */
+  --sombra-panel: 0 1px 2px rgba(0, 0, 0, .35), 0 6px 16px rgba(0, 0, 0, .22);
+  --sombra-flotante: 0 12px 32px rgba(0, 0, 0, .5);
+  --brillo-cian: inset 0 1px 0 rgba(255, 255, 255, .06);
+  --brillo-rosa: inset 0 1px 0 rgba(255, 255, 255, .06);
+
+  /* tipografía */
+  --font: "IBM Plex Sans", "Segoe UI", system-ui, -apple-system, sans-serif;
+  --mono: "IBM Plex Mono", ui-monospace, "SFMono-Regular", Menlo, monospace;
+
+  /* radios */
+  --r: 10px;
+  --r-lg: 16px;
+  --r-pill: 999px;
+  --scrim: rgba(4, 7, 12, .66);
+  --fondo-halo: transparent;                /* sin halo de fondo */
+  --velo-claro: rgba(255, 255, 255, .05);   /* círculo decorativo de las tarjetas KPI héroe */
+
+  /* medidas de layout */
+  --ancho-lateral: 248px;
+  --alto-barra-movil: 116px;   /* alto aproximado de la barra superior bajo 900 px */
+}

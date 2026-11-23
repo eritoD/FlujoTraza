@@ -1,0 +1,22 @@
+/* Piezas compartidas de Logística. Solo variables de tokens.css. */
+
+.etapa { display: inline-flex; align-items: center; gap: 6px; white-space: nowrap; font-size: 13px; color: var(--fg-2); }
+.etapa::before { content: ""; flex: none; width: 8px; height: 8px; border-radius: 50%; color: var(--line-strong); background: currentColor; }
+.etapa[data-estado="tomada"]::before,
+.etapa[data-estado="en_preparacion"]::before { color: var(--accent); }
+.etapa[data-estado="lista"]::before,
+.etapa[data-estado="entregada"]::before { color: var(--good); }
+.etapa[data-estado="anulada"] { color: var(--muted); }
+.etapa[data-estado="anulada"]::before { color: var(--st-x); }
+
+.pasos { grid-template-columns: repeat(5, minmax(0, 1fr)); }
+@media (max-width: 520px) { .pasos { grid-template-columns: repeat(3, minmax(0, 1fr)); row-gap: 12px; } }
+
+.plazo { display: grid; gap: 1px; }
+.plazoTexto { font-weight: 600; font-variant-numeric: tabular-nums; }
+.plazoTexto[data-semaforo="ok"] { color: var(--good-ink); }
+.plazoTexto[data-semaforo="warn"] { color: var(--warn-ink); }
+.plazoTexto[data-semaforo="crit"] { color: var(--crit-ink); }
+.plazoTexto[data-semaforo="none"] { color: var(--fg-2); font-weight: 500; }
+.grande { font-size: 16px; }
+.fecha { color: var(--muted); font-size: 12px; }

@@ -1,0 +1,103 @@
+/* Detalle de solicitud (paquete C). Solo variables de tokens.css. */
+
+.volver { color: var(--accent-ink); text-decoration: none; font-weight: 500; display: inline-flex; align-items: center; gap: 6px; padding: 4px 0; }
+.volver::before { content: "\2190"; }
+.volver:hover { text-decoration: underline; }
+.volver:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; border-radius: 2px; }
+
+/* Encabezado */
+.encabezado { padding: 16px; display: grid; gap: 14px; }
+.titulo { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.titulo h1 { margin: 0; font-size: 22px; font-weight: 700; color: var(--fg); letter-spacing: -0.01em; text-wrap: balance; }
+.titulo :global(.mono) { color: var(--fg-2); }
+.encabezado > :global(.sub) { margin: -10px 0 0; font-size: 13px; }
+.modalidad { font-size: 11px; text-transform: uppercase; letter-spacing: .05em; color: var(--muted); border: 1px solid var(--line-strong); border-radius: var(--r-pill); padding: 0 8px; font-weight: 600; }
+/* Franja de datos con la forma de .dr-facts (sin heredar su regla "div span", que alteraría el plazo). */
+.datos { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px 16px; padding: 12px 0; border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); }
+.datos > div { min-width: 0; }
+.etq { display: block; font-size: 11px; text-transform: uppercase; letter-spacing: .05em; color: var(--muted); margin-bottom: 2px; }
+@media (max-width: 520px) { .datos { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+.datos small { display: block; color: var(--muted); font-size: 12px; }
+.datos b { display: block; font-weight: 500; font-size: 13.5px; }
+.sinTomar { color: var(--warn-ink); }
+.anulada { margin: 0; color: var(--muted); }
+
+/* Error de acción */
+.error { display: flex; justify-content: space-between; align-items: start; gap: 12px; padding: 10px 14px; border: 0; border-radius: var(--r-lg); background: var(--crit-soft); color: var(--crit-ink); font-weight: 500; }
+.error :global(.btn.link) { color: var(--crit-ink); flex: none; }
+
+/* Acción principal */
+.accion { display: flex; justify-content: space-between; align-items: center; gap: 16px 24px; padding: 16px; flex-wrap: wrap; }
+.accionTexto { flex: 1 1 320px; min-width: 0; }
+.accionTexto h2 { margin: 0 0 4px; font-size: 12px; text-transform: uppercase; letter-spacing: .08em; color: var(--c-rosa); font-weight: 700; }
+.accionTexto p { margin: 0; color: var(--fg-2); }
+.accionTexto .nota { margin-top: 6px; color: var(--warn-ink); font-size: 13px; }
+.accionBotones { display: flex; flex-direction: column; align-items: stretch; gap: 8px; flex: 0 1 300px; min-width: 0; }
+.botonGrande { height: 44px; font-size: 15px; padding: 0 22px; border-radius: var(--r-pill); }
+.accionBotones :global(.btn) { white-space: normal; line-height: 1.2; }
+.secundarias { display: flex; gap: 16px; justify-content: center; flex-wrap: wrap; }
+
+/* Alternar Qué preparar / Por técnico */
+.alternar { display: inline-flex; gap: 2px; padding: 3px; border: 0; border-radius: var(--r-pill); background: var(--surface-2); align-self: center; }
+.alternar button { height: 30px; padding: 0 14px; border: 0; border-radius: var(--r-pill); background: transparent; color: var(--fg-2); cursor: pointer; font-size: 13px; white-space: nowrap; }
+.alternar button:hover { color: var(--fg); }
+.alternar button[aria-pressed="true"] { background: var(--grad-boton); color: var(--on-grad); font-weight: 600; box-shadow: var(--brillo-rosa); }
+.alternar button:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+.pista { margin: 10px 16px 0; color: var(--warn-ink); font-size: 13px; }
+.seccion { padding-top: 10px; }
+
+/* Tablas */
+.tablaWrap { overflow-x: auto; }
+.tablaApilable th:first-child, .tablaApilable td:first-child { padding-left: 16px; }
+.tablaApilable th:last-child, .tablaApilable td:last-child { padding-right: 16px; }
+.tablaApilable td { vertical-align: top; }
+.tablaApilable tbody tr:last-child td { border-bottom: 0; }
+.item { font-weight: 500; }
+.acciones { white-space: nowrap; }
+.acciones > * + * { margin-left: 8px; }
+.anuladaFila td { color: var(--muted); }
+.itemsLista { list-style: none; margin: 0; padding: 0; display: grid; gap: 4px; }
+.itemsLista li { display: flex; align-items: center; gap: 4px 10px; flex-wrap: wrap; }
+.itemNombre { min-width: 0; }
+.chipItem { font-size: 11.5px; }
+.espera { color: var(--warn-ink); font-size: 12.5px; font-weight: 500; margin-top: 2px; }
+.entregar { font-weight: 600; border-color: var(--accent); color: var(--accent-ink); }
+
+.oculto { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+
+/* Historial */
+.historial { display: grid; gap: 16px; }
+.comentar { display: flex; gap: 10px; align-items: end; flex-wrap: wrap; }
+.comentar :global(.field) { flex: 1 1 320px; }
+.comentar textarea, .dialogo textarea { width: 100%; border: 1px solid var(--line-strong); background: var(--surface-2); color: var(--fg); border-radius: var(--r); padding: 8px 10px; font: inherit; resize: vertical; }
+.comentar textarea:focus-visible, .dialogo textarea:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+.eventos { list-style: none; margin: 0; padding: 0; }
+.eventos li { display: grid; grid-template-columns: 110px minmax(0, 1fr); gap: 12px; padding: 8px 0; border-bottom: 1px solid var(--line); }
+.eventos li:last-child { border-bottom: 0; }
+.cuando { color: var(--muted); font-family: var(--mono); font-size: 12px; padding-top: 1px; }
+.comentario span { font-style: italic; color: var(--fg-2); }
+
+/* Diálogo de faltante */
+.dialogo { border: 0; border-radius: var(--r-lg); box-shadow: var(--sombra-flotante); padding: 0; background: var(--surface); color: var(--fg); width: min(440px, calc(100vw - 32px)); }
+.dialogo::backdrop { background: var(--scrim); backdrop-filter: blur(2px); }
+.dialogoCuerpo { padding: 18px 20px; display: grid; gap: 12px; }
+.dialogoCuerpo h2 { margin: 0; font-size: 16px; font-weight: 600; }
+.dialogoCuerpo p { margin: 0; }
+.dialogoItem { display: grid; gap: 2px; padding: 10px 12px; background: var(--surface-2); border: 0; border-radius: var(--r); }
+.dialogoBotones { display: flex; justify-content: flex-end; gap: 8px; flex-wrap: wrap; }
+
+/* Bajo 760 px: tablas a bloques apilados, sin desplazamiento horizontal. */
+@media (max-width: 760px) {
+  .tablaApilable thead { display: none; }
+  .tablaApilable, .tablaApilable tbody { display: block; }
+  .tablaApilable tr { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px 12px; padding: 12px 16px; border-bottom: 1px solid var(--line); }
+  .tablaApilable tbody tr:last-child { border-bottom: 0; }
+  .tablaApilable td { display: block; border: 0; padding: 0 !important; text-align: left; }
+  .tablaApilable td:first-child, .tablaApilable td.ancho { grid-column: 1 / -1; }
+  .tablaApilable td.acciones { grid-column: 1 / -1; white-space: normal; display: flex; flex-wrap: wrap; gap: 8px; }
+  .tablaApilable td.acciones:empty { display: none; }
+  .acciones > * + * { margin-left: 0; }
+  .tablaApilable td[data-etiqueta]::before { content: attr(data-etiqueta); display: block; font-size: 11px; text-transform: uppercase; letter-spacing: .05em; color: var(--muted); margin-bottom: 2px; }
+  .accionBotones { flex-basis: 100%; }
+  .eventos li { grid-template-columns: minmax(0, 1fr); gap: 2px; }
+}

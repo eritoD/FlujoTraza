@@ -1,0 +1,7 @@
+/* Estilos en línea del prototipo (sección SEGUIMIENTO), pasados a clases. */
+.controles { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
+.campoOrden { flex-direction: row; align-items: center; gap: 8px; }
+.campoOrden select { min-width: 150px; }
+.casilla { display: flex; gap: 6px; align-items: center; font-size: 13px; }
+.areaActiva { color: var(--accent-ink); }
+.detalleGrupo { font-weight: 400; }

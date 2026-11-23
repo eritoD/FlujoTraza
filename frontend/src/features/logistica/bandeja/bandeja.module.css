@@ -1,0 +1,63 @@
+/* Bandeja de solicitudes (paquete C). Solo variables de tokens.css. */
+
+.cabecera h1 { margin: 0; font-size: 22px; font-weight: 700; color: var(--fg); letter-spacing: -0.01em; }
+.cabecera p { margin: 2px 0 0; color: var(--muted); font-size: 13px; }
+.cabecera p b { color: var(--fg-2); font-weight: 600; }
+
+/* Pestañas de etapa con contador */
+.pestanas { display: flex; gap: 4px; overflow-x: auto; border-bottom: 1px solid var(--line); padding: 0 8px; }
+.pestanas a { display: inline-flex; align-items: center; gap: 8px; padding: 12px 10px 10px; text-decoration: none; color: var(--fg-2); font-weight: 500; border-bottom: 3px solid transparent; margin-bottom: -1px; white-space: nowrap; }
+.pestanas a:hover { color: var(--fg); }
+.pestanas a[aria-current="page"] { color: var(--fg); border-bottom-color: var(--c-rosa); font-weight: 600; }
+.pestanas a:focus-visible { outline: 2px solid var(--focus); outline-offset: -2px; border-radius: var(--r); }
+.contador { min-width: 22px; padding: 1px 8px; border-radius: var(--r-pill); background: var(--surface-2); border: 0; color: var(--fg-2); font-size: 12px; font-weight: 600; text-align: center; font-variant-numeric: tabular-nums; }
+.pestanas a[aria-current="page"] .contador { background: var(--grad-boton); color: var(--on-grad); box-shadow: var(--brillo-rosa); }
+
+.cuerpo { padding: 0 16px; }
+.filtros { padding-block: 14px 12px; }
+.buscar { flex: 1 1 220px; }
+.buscar input { width: 100%; }
+.limpiar { align-self: center; margin-top: 18px; }
+
+/* Tabla */
+.tablaWrap { overflow-x: auto; }
+.tabla th:first-child, .tabla td:first-child { padding-left: 16px; }
+.tabla th:last-child, .tabla td:last-child { padding-right: 16px; }
+.tabla td { vertical-align: top; padding-top: 12px; padding-bottom: 12px; }
+.tabla tbody tr:last-child td { border-bottom: 0; }
+.fila:focus-visible { outline: 2px solid var(--focus); outline-offset: -2px; }
+.cPlazo { width: 210px; }
+.cAccion { width: 1%; text-align: right; white-space: nowrap; }
+.linea1 { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; font-weight: 500; }
+.modalidad { font-size: 11px; text-transform: uppercase; letter-spacing: .05em; color: var(--muted); border: 1px solid var(--line-strong); border-radius: var(--r-pill); padding: 0 8px; font-weight: 600; }
+.sinTomar { color: var(--warn-ink); font-weight: 500; }
+.abrir { display: inline-flex; align-items: center; text-decoration: none; color: inherit; }
+
+/* Encabezado de sección al agrupar por grupo de ingreso */
+.filaGrupo th { background: var(--surface-2); text-align: left; padding: 8px 16px; border-bottom: 1px solid var(--line); font-size: 13px; text-transform: none; letter-spacing: 0; }
+.grupoCab { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.tomarGrupo { margin-left: auto; }
+.grupoNombre { font-weight: 700; color: var(--fg); }
+.grupoDetalle { color: var(--muted); font-weight: 500; }
+
+.oculto { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+
+/* Bajo 760 px cada fila pasa a bloque: plazo arriba, luego qué, quién y etapa. */
+@media (max-width: 760px) {
+  .tabla thead { display: none; }
+  .tabla, .tabla tbody { display: block; }
+  .tabla tr.filaGrupo { display: block; padding: 0; }
+  .tabla tr.filaGrupo th { display: block; padding: 8px 12px; }
+  .tabla tr { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 8px 12px; padding: 14px 16px; border-bottom: 1px solid var(--line); }
+  .tabla tbody tr:last-child { border-bottom: 0; }
+  .tabla td { display: block; border: 0; padding: 0 !important; grid-column: 1 / -1; }
+  .tabla td.cPlazo { grid-column: 1; width: auto; }
+  .tabla td.cAccion { grid-column: 2; grid-row: 1; text-align: right; }
+  .tabla td[data-etiqueta]::before { content: attr(data-etiqueta); display: block; font-size: 11px; text-transform: uppercase; letter-spacing: .05em; color: var(--muted); margin-bottom: 2px; }
+  .cuerpo { padding: 0 12px; }
+  .filtros :global(.field) { flex: 1 1 140px; }
+  .filtros :global(.field select), .filtros :global(.field input) { min-width: 0; width: 100%; }
+}
+
+/* Evita que la grilla crezca con el contenido ancho (pestañas, tabla) en móvil */
+.vista { grid-template-columns: minmax(0, 1fr); }

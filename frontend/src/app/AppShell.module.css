@@ -1,0 +1,87 @@
+/* Armazón: barra lateral (marca, vista, secciones, "Operando como") + columna de contenido.
+   DISENO-VISUAL.md §2. Solo variables de tokens.css. */
+
+.app { display: grid; grid-template-columns: var(--ancho-lateral) minmax(0, 1fr); min-height: 100dvh; }
+
+/* ---------- barra lateral ---------- */
+.lateral { position: sticky; top: 0; height: 100dvh; overflow-y: auto; background: var(--surface-lateral); display: flex; flex-direction: column; gap: 22px; padding: 28px 0 24px; padding-left: env(safe-area-inset-left, 0px); z-index: 20; }
+
+.marca { display: grid; gap: 4px; padding: 0 24px; }
+.marca b { font-size: 18px; font-weight: 700; color: var(--fg); letter-spacing: -0.01em; }
+.marca span { font-size: 12px; color: var(--muted); }
+
+.seccion { margin: 0; }
+.slot { min-width: 0; }
+.seccion + .seccion { border-top: 1px solid var(--line); padding-top: 18px; }
+/* /jefatura/solicitudes/:id no dibuja pestañas: se oculta la sección vacía */
+.seccion:has(.slot:empty) { display: none; }
+
+.seccionTitulo { margin: 0 24px 8px; font-size: 12px; font-weight: 700; text-transform: uppercase; letter-spacing: .08em; color: var(--muted); display: flex; gap: 10px; align-items: center; }
+.seccionTitulo svg { flex: none; }
+
+/* ítems: botones de vista y enlaces de pestañas */
+.vista { display: flex; flex-direction: column; gap: 2px; }
+.vista button,
+.lateral :global(nav.tabs a) { display: block; width: 100%; text-align: left; padding: 10px 24px 10px 34px; border: 0; background: none; color: var(--fg-2); font-size: 13.5px; font-weight: 400; position: relative; text-decoration: none; cursor: pointer; white-space: normal; }
+.vista button:hover,
+.lateral :global(nav.tabs a:hover) { color: var(--fg); }
+.vista button[aria-pressed="true"],
+.lateral :global(nav.tabs a[aria-current="page"]) { background: var(--banda-activa); color: var(--fg); font-weight: 600; }
+.vista button[aria-pressed="true"]::before,
+.lateral :global(nav.tabs a[aria-current="page"])::before { content: ""; position: absolute; left: 0; top: 50%; transform: translateY(-50%); top: 0; bottom: 0; transform: none; width: 3px; background: var(--accent); }
+.vista button:focus-visible,
+.lateral :global(nav.tabs a:focus-visible) { outline: 2px solid var(--focus); outline-offset: -2px; }
+
+.lateral :global(nav.tabs) { flex-direction: column; gap: 2px; overflow: visible; }
+.lateral :global(nav.tabs a) { border-bottom: 0; }
+
+.operando { display: grid; gap: 6px; padding: 0 24px; font-size: 12px; color: var(--muted); }
+.operando select { width: 100%; height: 34px; border: 1px solid var(--line-strong); background: var(--surface-2); color: var(--fg); border-radius: var(--r); padding: 0 10px; font-size: 13px; }
+
+/* ---------- columna de contenido ---------- */
+.contenido { min-width: 0; }
+.barra { display: flex; justify-content: flex-end; align-items: center; gap: 16px; flex-wrap: wrap; max-width: 1400px; margin: 0 auto; padding: 16px max(24px, env(safe-area-inset-right, 0px)) 0 24px; position: relative; z-index: 15; }
+
+@media (prefers-reduced-motion: no-preference) {
+  .vista button,
+  .lateral :global(nav.tabs a) { transition: color .15s ease, background-color .15s ease; }
+}
+
+/* ---------- ≤ 900 px: la barra lateral pasa a barra superior pegajosa ---------- */
+@media (max-width: 900px) {
+  .app { grid-template-columns: minmax(0, 1fr); }
+
+  .lateral { position: sticky; top: env(safe-area-inset-top, 0px); height: auto; flex-direction: row; flex-wrap: wrap; align-items: center; gap: 8px 16px; padding: 10px max(16px, env(safe-area-inset-right, 0px)) 10px max(16px, env(safe-area-inset-left, 0px)); overflow: visible; box-shadow: var(--sombra-panel); }
+
+  .marca { padding: 0; flex: 1 1 auto; min-width: 0; }
+  .marca b { font-size: 16px; }
+
+  .seccion + .seccion { border-top: 0; padding-top: 0; }
+  /* títulos ocultos visualmente, accesibles para lectores de pantalla */
+  .seccionTitulo { position: absolute; width: 1px; height: 1px; margin: 0; padding: 0; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+
+  /* vista: control segmentado en píldora */
+  .vista { flex-direction: row; gap: 2px; padding: 3px; background: var(--surface-2); border-radius: var(--r-pill); }
+  .vista button { width: auto; height: 30px; padding: 0 14px; border-radius: var(--r-pill); font-size: 13px; white-space: nowrap; }
+  .vista button[aria-pressed="true"] { background: var(--grad-boton); color: var(--on-grad); }
+  .vista button[aria-pressed="true"]::before { content: none; }
+  .vista button:focus-visible { outline-offset: 2px; }
+
+  /* secciones: pestañas horizontales con desplazamiento propio */
+  .seccion:has(.slot) { flex: 1 1 100%; min-width: 0; order: 3; }
+  .lateral :global(nav.tabs) { flex-direction: row; gap: 4px; overflow-x: auto; }
+  .lateral :global(nav.tabs a) { width: auto; padding: 8px 12px; white-space: nowrap; border-bottom: 3px solid transparent; }
+  .lateral :global(nav.tabs a[aria-current="page"]) { background: none; border-bottom-color: var(--c-rosa); }
+  .lateral :global(nav.tabs a[aria-current="page"])::before { content: none; }
+
+  .operando { display: inline-flex; align-items: center; gap: 8px; padding: 0; font-size: 13px; color: var(--fg-2); }
+  .operando select { width: auto; max-width: 60vw; height: 30px; }
+
+  .barra { padding: 12px 16px 0; }
+  /* con el desplegable de avisos abierto, la barra queda sobre la barra superior pegajosa */
+  .barra:has([aria-expanded="true"]) { z-index: 21; }
+}
+
+@media (max-width: 560px) {
+  .vista button { padding: 0 10px; font-size: 12.5px; }
+}

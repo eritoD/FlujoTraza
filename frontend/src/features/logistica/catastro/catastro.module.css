@@ -1,0 +1,27 @@
+.filtros { padding-top: 0; }
+.filtros > :global(.field) { flex: 1 1 180px; }
+.filtros select { width: 100%; }
+.casilla { display: flex; align-items: center; gap: 6px; min-height: 34px; color: var(--fg-2); font-size: 13px; }
+.tablaContenedor { max-width: 100%; overflow: auto; }
+.tabla { min-width: 940px; }
+.tabla th { white-space: normal; }
+.tabla tbody th { text-transform: none; letter-spacing: 0; color: var(--fg); font-size: 13px; }
+.abrir { white-space: normal; text-align: left; font-weight: 500; }
+.fecha { white-space: nowrap; }
+.ocultarMovil { text-align: right; }
+.subtotal th, .subtotal td { background: var(--surface-2); color: var(--fg); font-weight: 600; border-bottom-color: var(--line-strong); }
+.detalle { display: flex; flex-direction: column; min-height: 0; height: 100%; }
+.demanda { margin: 0; padding: 0; list-style: none; }
+.demanda li { padding: 10px 0; border-bottom: 1px solid var(--line); overflow-wrap: anywhere; }
+.enlace { color: var(--accent-ink); }
+.formulario { display: grid; gap: 12px; }
+.formulario input { width: 100%; min-width: 0; }
+.formulario button { justify-self: start; max-width: 100%; }
+.soloLectores { position: absolute; width: 1px; height: 1px; padding: 0; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+@media (max-width: 760px) {
+  .ocultarMovil { display: none; }
+  .tabla { min-width: 680px; }
+}
+@media (max-width: 560px) {
+  .filtros > :global(.field) { flex-basis: 100%; }
+}

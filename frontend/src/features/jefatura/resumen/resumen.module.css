@@ -1,0 +1,112 @@
+/* Visuales del Resumen de Jefatura (DISENO-VISUAL.md §3.3–3.6). Solo tokens, sin colores literales. */
+
+/* ---------- Días hábiles hasta quedar operativo: curvas suaves ---------- */
+.serie1 {
+  fill: none;
+  stroke: var(--graf-1);
+  stroke-width: 2.5;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.serie2 {
+  fill: none;
+  stroke: var(--graf-2);
+  stroke-width: 2;
+  stroke-dasharray: 0.5 5;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.puntoSerie1 {
+  fill: var(--surface);
+  stroke: var(--graf-1);
+  stroke-width: 2;
+}
+
+/* ---------- Dónde están los técnicos: dona + leyenda ---------- */
+.estados {
+  display: grid;
+  grid-template-columns: minmax(160px, 200px) minmax(0, 1fr);
+  gap: 24px;
+  align-items: center;
+}
+.estados :global(.legend) {
+  grid-template-columns: 1fr;
+}
+.dona {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+.pista {
+  fill: none;
+  stroke: var(--surface-2);
+  stroke-width: 30;
+}
+.segmento {
+  cursor: pointer;
+}
+.segmento:hover {
+  filter: brightness(1.12);
+}
+.dona .segmentoTxt {
+  fill: var(--on-neon);
+  font-weight: 700;
+  font-size: 10.5px;
+  text-anchor: middle;
+  dominant-baseline: middle;
+  pointer-events: none;
+}
+/* st5/st6 son oscuros: texto claro (AA) */
+.dona .segmentoTxt[data-estado="equipamiento"],
+.dona .segmentoTxt[data-estado="operativo"] {
+  fill: var(--on-grad);
+}
+.dona .total {
+  fill: var(--fg);
+  font-size: 28px;
+  font-weight: 700;
+  text-anchor: middle;
+}
+.dona .totalSub {
+  fill: var(--muted);
+  font-size: 11px;
+  text-anchor: middle;
+}
+@media (max-width: 560px) {
+  .estados {
+    grid-template-columns: 1fr;
+  }
+  .dona {
+    max-width: 200px;
+    justify-self: center;
+  }
+}
+
+/* ---------- Cumplimiento del flujo: mini anillo por regla ---------- */
+:global(.rule) > :global(.r) {
+  text-align: right;
+}
+.miniAnillo {
+  display: block;
+  width: 34px;
+  height: 34px;
+  overflow: visible;
+}
+.miniPista {
+  fill: none;
+  stroke: var(--surface-2);
+  stroke-width: 6;
+}
+/* Sin casos o en crítico: rojo, como el prototipo. */
+.miniArco {
+  fill: none;
+  stroke-width: 6;
+  stroke-linecap: round;
+  stroke: var(--crit);
+}
+.miniArco[data-nivel="ok"] {
+  stroke: var(--good);
+}
+.miniArco[data-nivel="warn"] {
+  stroke: var(--warn);
+}

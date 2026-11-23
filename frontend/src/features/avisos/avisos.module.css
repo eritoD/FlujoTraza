@@ -1,0 +1,47 @@
+.bloque { display: grid; gap: 16px; }
+/* Stat pills (estilo "Messages / Emails" de la referencia) */
+.indicadores { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; }
+.indicadores > div { position: relative; padding: 14px 16px; padding-right: 54px; border: 0; border-radius: 14px; background: var(--surface-2); display: grid; gap: 4px; align-content: start; min-width: 0; }
+.indicadores > div::before { content: ""; position: absolute; top: 14px; right: 14px; width: 30px; height: 30px; border-radius: 50%; background: var(--grad-rosa); box-shadow: var(--brillo-rosa); pointer-events: none; }
+.indicadores > div:nth-child(even)::before { background: var(--grad-cian); box-shadow: var(--brillo-cian); }
+.indicadores span { color: var(--fg-2); font-size: 12px; }
+.indicadores b { font-size: 24px; font-weight: 700; line-height: 1.2; color: var(--fg); font-variant-numeric: tabular-nums; justify-self: start; }
+.indicadores b[data-alerta] { color: var(--crit-ink); background: var(--crit-soft); border-radius: var(--r-pill); padding: 0 10px; }
+.tablaContenedor { max-width: 100%; overflow: auto; }
+.tablaAvisos td { overflow-wrap: anywhere; }
+.tablaAvisos td:first-child { max-width: 340px; }
+.enlace { color: var(--accent-ink); }
+.filaAviso { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; margin-bottom: 5px; }
+.actividad h3 { margin: 0 0 8px; font-size: 12px; text-transform: uppercase; letter-spacing: .08em; color: var(--c-rosa); font-weight: 700; }
+.actividad ul, .listaAvisos, .lineas { list-style: none; padding: 0; margin: 0; }
+.actividad li { padding: 9px 0; border-bottom: 1px solid var(--line); overflow-wrap: anywhere; }
+.actividad li:last-child { border-bottom: 0; }
+.indicador { position: relative; max-width: 100%; }
+.indicador > button { max-width: 100%; white-space: normal; height: auto; min-height: 28px; }
+.contador { display: inline-block; margin-left: 6px; padding: 0 8px; border-radius: var(--r-pill); background: var(--grad-boton); color: var(--on-grad); font-weight: 600; font-variant-numeric: tabular-nums; }
+.desplegable { position: absolute; right: 0; top: calc(100% + 8px); width: min(520px, calc(100vw - 32px)); max-height: min(65vh, 600px); overflow: auto; background: var(--surface); border: 1px solid var(--line); border-radius: var(--r-lg); box-shadow: var(--sombra-flotante); z-index: 25; color: var(--fg); }
+.cabecera { display: flex; justify-content: space-between; align-items: start; gap: 12px; padding: 14px 16px; border-bottom: 1px solid var(--line); }
+.cabecera h2 { margin: 0; font-size: 15px; font-weight: 700; }
+.cabecera p { margin: 4px 0 0; }
+.listaAvisos li { padding: 12px 16px; border-bottom: 1px solid var(--line); overflow-wrap: anywhere; }
+.listaAvisos a { display: inline-block; margin-bottom: 4px; font-weight: 500; }
+.nuevo { color: var(--accent-ink); font-size: 12px; font-weight: 600; }
+.pie { margin: 0; padding: 10px 16px; color: var(--muted); font-size: 12px; }
+.lineas > li { padding: 10px 0; border-bottom: 1px solid var(--line); overflow-wrap: anywhere; }
+.lineas > li:first-child { padding-top: 0; }
+.lineas > li:last-child { border-bottom: 0; }
+.lineas a { display: inline-block; margin-top: 6px; }
+.faltantes { margin: 6px 0; padding-left: 18px; font-size: 12px; }
+.soloLectores { position: absolute; width: 1px; height: 1px; padding: 0; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+@media (max-width: 900px) {
+  .indicadores { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (max-width: 760px) {
+  .tablaAvisos, .tablaAvisos tbody, .tablaAvisos tr, .tablaAvisos td { display: block; width: 100%; }
+  .tablaAvisos thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  .tablaAvisos tr { padding: 10px 0; border-bottom: 1px solid var(--line-strong); }
+  .tablaAvisos td, .tablaAvisos td:first-child { max-width: none; padding: 5px 0; border: 0; }
+  .tablaAvisos td[data-etiqueta]::before { content: attr(data-etiqueta); display: block; color: var(--muted); font-size: 11px; font-family: var(--font); margin-bottom: 3px; }
+  /* bajo el botón (no fijo): el alto real de la barra superior varía (111–193 px) y la tapaba */
+  .desplegable { right: 0; width: calc(100vw - 32px); max-height: min(70dvh, 600px); }
+}
