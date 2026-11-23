@@ -1,0 +1,27 @@
+/* Capacitación (paquete K): piezas compartidas. Solo tokens semánticos del tema. */
+
+.curso { display: inline-flex; align-items: center; gap: 6px; font-weight: 600; font-size: 12.5px; color: var(--fg); white-space: nowrap; }
+.curso i { width: 10px; height: 10px; border-radius: 3px; background: var(--curso); flex: none; }
+/* En línea: anillo en vez de relleno (la modalidad no depende solo del color). */
+.curso i.online { background: transparent; border: 2.5px solid var(--curso); }
+
+.leyenda { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 6px 20px; }
+.leyenda li { display: inline-flex; align-items: baseline; gap: 8px; }
+.leyenda .sub { font-size: 12px; }
+
+.error { display: flex; justify-content: space-between; align-items: start; gap: 12px; padding: 10px 14px; border-radius: var(--r); background: var(--crit-soft); color: var(--crit-ink); font-weight: 500; }
+.error > div { display: grid; gap: 6px; min-width: 0; }
+.error a { color: var(--crit-ink); font-weight: 600; }
+.error :global(.btn.link) { color: var(--crit-ink); flex: none; }
+
+.dialogo { border: 1px solid var(--line); border-radius: var(--r-lg); box-shadow: var(--sombra-flotante); padding: 0; background: var(--surface); color: var(--fg); max-height: calc(100dvh - 32px); }
+.dialogo::backdrop { background: var(--scrim); backdrop-filter: blur(2px); }
+.dialogoCuerpo { padding: 18px 20px; display: grid; gap: 14px; }
+.dialogoCuerpo > h2 { margin: 0; font-size: 16px; font-weight: 600; }
+.dialogoCuerpo p { margin: 0; }
+
+/* Franja de 4 KPI (la global .kpis está pensada para 5). */
+.kpis4 { grid-template-columns: repeat(4, minmax(0, 1fr)) !important; }
+.kpis4 > :global(.kpi) { grid-column: auto !important; }
+@media (max-width: 1200px) { .kpis4 { grid-template-columns: repeat(2, minmax(0, 1fr)) !important; } }
+@media (max-width: 400px) { .kpis4 :global(.kpi) { padding: 12px 14px; } .kpis4 :global(.k-v) { font-size: 24px !important; } }

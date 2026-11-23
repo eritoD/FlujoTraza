@@ -1,0 +1,44 @@
+/* Cumplimiento de RRHH (paquete R). Solo tokens semánticos. */
+
+.grafico { margin-bottom: 10px; }
+.barra { fill: var(--graf-1); }
+.barraBajo { fill: var(--warn); }
+.minima { fill: var(--surface); stroke: var(--fg); stroke-width: 1.75; }
+.ejeSub { font-size: 10.5px; }
+.etiquetaMeta { fill: var(--crit-ink) !important; font-weight: 600; }
+
+.muestra { display: inline-block; width: 12px; height: 12px; border-radius: 3px; }
+.muestraOk { background: var(--graf-1); }
+.muestraBajo { background: var(--warn); }
+.muestraMin { display: inline-block; width: 10px; height: 10px; border-radius: 50%; border: 1.75px solid var(--fg); background: var(--surface); }
+
+.columna { display: grid; gap: 20px; align-content: start; min-width: 0; }
+
+.etapas { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; }
+.etapas li { display: grid; grid-template-columns: 130px minmax(0, 1fr) 32px; gap: 12px; align-items: center; font-size: 13px; }
+.etapas li > span:first-child { color: var(--fg-2); }
+.etapas li b { text-align: right; font-weight: 600; }
+.relleno { display: block; height: 100%; border-radius: var(--r-pill); background: var(--graf-1); min-width: 2px; }
+.relleno[data-etapa="preocupacional"] { background: var(--st1); }
+.relleno[data-etapa="preaviso"] { background: var(--st2); }
+.relleno[data-etapa="contrato"] { background: var(--st3); }
+.relleno[data-etapa="listo_dia_d"] { background: var(--st4); }
+.relleno[data-etapa="ingresado"] { background: var(--st6); }
+.relleno[data-etapa="cancelado"] { background: var(--st-x); }
+@media (max-width: 400px) { .etapas li { grid-template-columns: 104px minmax(0, 1fr) 28px; gap: 8px; } }
+
+.faltantes { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+.faltantes li { display: flex; justify-content: space-between; align-items: center; gap: 10px; font-size: 13.5px; }
+.todoBien { margin: 0; color: var(--good-ink); font-weight: 500; }
+.verAlertas { display: inline-block; margin-top: 12px; font-size: 13px; font-weight: 500; }
+
+.tablaWrap { margin-top: 12px; }
+.tabla { min-width: 760px; }
+.tabla th:first-child, .tabla td:first-child { padding-left: 20px; }
+.tabla th:last-child, .tabla td:last-child { padding-right: 20px; }
+.tabla tbody tr:last-child td { border-bottom: 0; }
+.tabla td a { text-decoration: none; }
+.tabla td a:hover { text-decoration: underline; }
+.contratos { display: inline-flex; gap: 8px; align-items: center; }
+.etapas :global(.track) { display: block; }
+.tabla td:first-child { white-space: nowrap; }

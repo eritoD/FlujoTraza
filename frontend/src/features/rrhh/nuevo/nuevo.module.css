@@ -1,0 +1,48 @@
+/* Nueva orden de ingreso (paquete R). Solo tokens semánticos. */
+
+.formulario { display: grid; grid-template-columns: minmax(0, 3fr) minmax(320px, 2fr); grid-template-areas: "secciones previa" "acciones previa"; gap: 16px 20px; align-items: start; }
+.secciones { grid-area: secciones; display: grid; gap: 16px; min-width: 0; }
+.previa { grid-area: previa; position: sticky; top: 16px; }
+.acciones { grid-area: acciones; display: flex; gap: 10px; flex-wrap: wrap; align-items: center; }
+.acciones :global(.btn) { text-decoration: none; }
+@media (max-width: 1100px) {
+  .formulario { grid-template-columns: minmax(0, 1fr); grid-template-areas: "secciones" "previa" "acciones"; }
+  .previa { position: static; }
+}
+@media (max-width: 560px) { .acciones > * { flex: 1 1 100%; } }
+
+/* ---------- secciones del formulario ---------- */
+.seccion { margin: 0; padding: 16px 20px 20px; min-width: 0; }
+.seccion legend { float: left; width: 100%; padding: 0; margin: 0 0 14px; font-size: 15px; font-weight: 600; color: var(--fg); }
+.seccion legend + * { clear: both; }
+.leyenda { margin: -6px 0 14px; clear: both; }
+.grilla { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px 16px; clear: both; }
+.ancho2 { grid-column: 1 / -1; }
+@media (max-width: 560px) { .grilla { grid-template-columns: minmax(0, 1fr); } .seccion { padding: 14px 16px 16px; } }
+.grilla .check { display: inline-flex; align-items: center; gap: 8px; min-height: 36px; font-size: 14px; color: var(--fg); text-transform: none; letter-spacing: 0; font-weight: 400; cursor: pointer; }
+.check input { width: 16px; height: 16px; min-width: 0; margin: 0; box-shadow: none; }
+
+/* ---------- vista previa ---------- */
+.vistaPrevia { min-width: 0; }
+.vpCuerpo { padding: 14px 20px 20px; display: grid; gap: 14px; }
+.vpPersona { display: grid; gap: 2px; }
+.vpPersona b { font-size: 15px; font-weight: 600; }
+.vpDatos { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; margin: 0; padding: 12px; background: var(--surface-2); border-radius: var(--r); }
+.vpDatos div { min-width: 0; }
+.vpDatos dt { font-size: var(--t-xs); text-transform: uppercase; letter-spacing: .05em; color: var(--muted); font-weight: 600; }
+.vpDatos dd { margin: 2px 0 0; font-size: 13px; font-weight: 500; }
+@media (max-width: 400px) { .vpDatos { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+.vpSubtitulo { margin: 0 0 8px; font-size: var(--t-xs); text-transform: uppercase; letter-spacing: .08em; color: var(--muted); font-weight: 600; }
+.vpVacio { margin: 0; padding: 16px; border: 1px dashed var(--line-strong); border-radius: var(--r); color: var(--muted); font-size: 13px; text-align: center; }
+.vpAreas { list-style: none; margin: 0; padding: 0; display: grid; gap: 0; border: 1px solid var(--line); border-radius: var(--r); overflow: hidden; }
+.vpAreas > li { display: grid; grid-template-columns: 96px minmax(0, 1fr); gap: 10px; padding: 8px 12px; border-top: 1px solid var(--line); }
+.vpAreas > li:first-child { border-top: 0; }
+.vpArea { font-size: 12.5px; font-weight: 600; color: var(--fg-2); padding-top: 1px; }
+.vpAreas ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 4px; }
+.vpAreas ul li { display: flex; flex-wrap: wrap; gap: 2px 8px; align-items: baseline; font-size: 13px; }
+.vpAreas ul li > span:first-child { flex: 1 1 140px; min-width: 0; }
+.vpPlazo { white-space: nowrap; font-size: 12.5px; color: var(--fg-2); }
+.vpMarca { flex: 1 1 100%; font-size: 11.5px; font-weight: 600; }
+.vpAreas ul li[data-riesgo="crit"] .vpMarca, .vpAreas ul li[data-riesgo="crit"] .vpPlazo :global(.num) { color: var(--crit-ink); }
+.vpAreas ul li[data-riesgo="warn"] .vpMarca, .vpAreas ul li[data-riesgo="warn"] .vpPlazo :global(.num) { color: var(--warn-ink); }
+@media (max-width: 400px) { .vpAreas > li { grid-template-columns: minmax(0, 1fr); gap: 4px; } }

@@ -1,0 +1,50 @@
+/* Piezas compartidas de la vista de RRHH (paquete R). Solo tokens semánticos de tokens.css. */
+
+/* ---------- cabecera de página ---------- */
+.cabecera { display: flex; justify-content: space-between; align-items: flex-end; gap: 12px 20px; flex-wrap: wrap; }
+.cabecera h1 { margin: 0; font-size: var(--t-xl); font-weight: 600; color: var(--fg); letter-spacing: -0.01em; line-height: 1.25; }
+.cabecera p { margin: 4px 0 0; color: var(--muted); font-size: 13px; max-width: 72ch; }
+.cabecera p b { color: var(--fg-2); font-weight: 600; }
+.cabeceraAcciones { display: flex; gap: 8px; flex-wrap: wrap; }
+.cabeceraAcciones a { text-decoration: none; }
+.volver { display: inline-flex; align-items: center; gap: 4px; font-size: 13px; font-weight: 500; text-decoration: none; color: var(--accent-ink); margin-bottom: 6px; }
+.volver:hover { text-decoration: underline; }
+
+/* ---------- filtros ---------- */
+.filtros { padding-block: 0; }
+.buscar { flex: 1 1 220px; }
+.buscar input { width: 100%; }
+
+/* ---------- campos de formulario ---------- */
+.campo { min-width: 0; }
+.campo input, .campo select, .campo textarea { min-width: 0; width: 100%; }
+.campo input[aria-invalid="true"], .campo select[aria-invalid="true"], .campo textarea[aria-invalid="true"] { border-color: var(--crit); box-shadow: 0 0 0 1px var(--crit); }
+.campo input:disabled, .campo select:disabled, .campo textarea:disabled { background: var(--surface-2); color: var(--fg-2); box-shadow: none; cursor: not-allowed; }
+.obligatorio { color: var(--crit-ink); }
+.opcional { text-transform: none; letter-spacing: 0; font-weight: 400; }
+.error { display: flex; gap: 6px; align-items: flex-start; margin: 2px 0 0; color: var(--crit-ink); font-size: 12.5px; font-weight: 500; line-height: 1.4; }
+.error svg { flex: none; width: 14px; height: 14px; margin-top: 1px; }
+.ayuda { margin: 0; color: var(--muted); font-size: 12px; line-height: 1.4; }
+
+/* ---------- franjas de aviso ---------- */
+.franja { display: flex; gap: 10px; align-items: flex-start; padding: 10px 14px; border-radius: var(--r); font-size: 13px; line-height: 1.45; }
+.franja > svg { flex: none; width: 16px; height: 16px; margin-top: 2px; }
+.franja[data-nivel="crit"] { background: var(--crit-soft); color: var(--crit-ink); }
+.franja[data-nivel="warn"] { background: var(--warn-soft); color: var(--warn-ink); }
+.franja[data-nivel="ok"] { background: var(--good-soft); color: var(--good-ink); }
+.franja[data-nivel="info"] { background: var(--accent-soft); color: var(--accent-ink); }
+.franja b { font-weight: 600; }
+.franja p { margin: 0; }
+.franjaCerrar { margin-left: auto; }
+
+/* ---------- diálogo ---------- */
+.dialogo { border: 1px solid var(--line); border-radius: var(--r-lg); box-shadow: var(--sombra-flotante); padding: 0; background: var(--surface); color: var(--fg); width: min(480px, calc(100vw - 32px)); }
+.dialogo::backdrop { background: var(--scrim); backdrop-filter: blur(2px); }
+.dialogoCuerpo { padding: 20px 22px; display: grid; gap: 14px; }
+.dialogoCuerpo h2 { margin: 0; font-size: var(--t-lg); font-weight: 600; }
+.dialogoCuerpo p { margin: 0; }
+.dialogoBotones { display: flex; justify-content: flex-end; gap: 8px; flex-wrap: wrap; }
+
+/* ---------- utilidades ---------- */
+.oculto { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+.vista { grid-template-columns: minmax(0, 1fr); }

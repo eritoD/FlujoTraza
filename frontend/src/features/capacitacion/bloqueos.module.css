@@ -1,0 +1,39 @@
+/* Bloqueos del CAEM práctico (paquete K). Solo tokens semánticos del tema. */
+
+.cabecera h1 { margin: 0; font-size: var(--t-xl); font-weight: 600; color: var(--fg); letter-spacing: -0.01em; }
+.cabecera p { margin: 4px 0 0; color: var(--muted); font-size: 13px; max-width: 80ch; }
+.cabecera p b { color: var(--fg-2); font-weight: 600; }
+
+.filtros { padding: 12px 16px; border-bottom: 1px solid var(--line); }
+.limpiar { align-self: center; margin-top: 18px; }
+
+.tablaWrap { overflow-x: auto; }
+.tabla th:first-child, .tabla td:first-child { padding-left: 20px; }
+.tabla th:last-child, .tabla td:last-child { padding-right: 20px; }
+.tabla td { vertical-align: top; padding-top: 12px; padding-bottom: 12px; }
+.tabla tbody tr:last-child td { border-bottom: 0; }
+.tabla td :global(.sub) { display: block; font-size: 12.5px; margin-top: 3px; }
+.tabla td a:not(:global(.btn)) { color: var(--accent-ink); font-weight: 500; }
+.nombre { font-weight: 600; display: block; }
+.fechaCaem { display: inline-flex; }
+.causas { list-style: none; margin: 0; padding: 0; display: grid; gap: 4px; }
+.causas b { font-weight: 600; }
+.causas :global(.sub) { display: inline !important; }
+.cAccion { width: 1%; }
+.acciones { display: flex; flex-direction: column; align-items: stretch; gap: 6px; }
+.acciones :global(.btn) { text-decoration: none; white-space: nowrap; }
+
+.oculto { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+
+@media (max-width: 760px) {
+  .filtros > :global(.field) { flex: 1 1 calc(50% - 6px); }
+  .tabla thead { display: none; }
+  .tabla, .tabla tbody { display: block; }
+  .tabla tr { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px 12px; padding: 12px 16px; border-bottom: 1px solid var(--line); }
+  .tabla tbody tr:last-child { border-bottom: 0; }
+  .tabla td { display: block; border: 0; padding: 0 !important; text-align: left; }
+  .tabla td:first-child, .tabla td.cAccion, .tabla td[data-etiqueta="Causa"] { grid-column: 1 / -1; }
+  .tabla td.cAccion { width: auto; }
+  .acciones { flex-direction: row; flex-wrap: wrap; }
+  .tabla td[data-etiqueta]::before { content: attr(data-etiqueta); display: block; font-size: 11px; text-transform: uppercase; letter-spacing: .05em; color: var(--muted); margin-bottom: 4px; }
+}

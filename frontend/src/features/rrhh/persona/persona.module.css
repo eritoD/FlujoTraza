@@ -1,0 +1,82 @@
+/* Ficha de la persona (paquete R). Solo tokens semánticos. */
+
+.oculto { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+
+/* ---------- encabezado ---------- */
+.estados { display: flex; flex-wrap: wrap; gap: 8px 14px; align-items: center; margin-top: 10px; }
+.etapa { display: inline-flex; align-items: center; gap: 6px; padding: 2px 10px; border-radius: var(--r-pill); background: var(--accent-soft); color: var(--accent-ink); font-size: 12.5px; }
+.etapa b { font-weight: 600; }
+.etapa[data-etapa="cancelado"] { background: var(--surface-2); color: var(--fg-2); box-shadow: inset 0 0 0 1px var(--line); }
+.etapa[data-etapa="ingresado"] { background: var(--teal-soft); color: var(--teal-ink); }
+.botonCancelar { color: var(--crit-ink); }
+.botonCancelar:hover { color: var(--crit-ink); border-color: var(--crit); background: var(--crit-soft); }
+
+.hechos { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 1px; margin: 0; background: var(--line); border: 1px solid var(--line); border-radius: var(--r-lg); overflow: hidden; box-shadow: var(--sombra-panel); }
+.hechos > div { background: var(--surface); padding: 12px 16px; min-width: 0; }
+.hechos dt { font-size: var(--t-xs); text-transform: uppercase; letter-spacing: .05em; color: var(--muted); font-weight: 600; }
+.hechos dd { margin: 4px 0 0; font-size: 14px; font-weight: 500; display: flex; flex-wrap: wrap; gap: 4px 8px; align-items: center; }
+@media (max-width: 760px) { .hechos { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+
+/* ---------- distribución ---------- */
+.layout { display: grid; grid-template-columns: minmax(0, 7fr) minmax(0, 6fr); gap: 20px; align-items: start; }
+.colPrincipal, .colLateral { display: grid; gap: 20px; min-width: 0; }
+@media (max-width: 1100px) { .layout { grid-template-columns: minmax(0, 1fr); } }
+
+/* ---------- firma de contrato ---------- */
+.accion { border-top: 3px solid var(--line-strong); }
+.accion[data-estado="vencida"] { border-top-color: var(--crit); }
+.accion[data-estado="porvencer"], .accion[data-estado="tarde"] { border-top-color: var(--warn); }
+.accion[data-estado="pendiente"] { border-top-color: var(--accent); }
+.accion[data-estado="ok"] { border-top-color: var(--good); }
+.formAccion { display: grid; gap: 12px; }
+.textoAccion { margin: 0; font-size: 13.5px; color: var(--fg-2); }
+.textoAccion b { color: var(--fg); font-weight: 600; }
+.filaAccion { display: flex; gap: 12px; align-items: flex-start; flex-wrap: wrap; }
+.filaAccion > :global(.field) { flex: 0 1 220px; }
+.filaAccion > :global(.btn) { margin-top: 22px; }
+@media (max-width: 560px) { .filaAccion > :global(.field), .filaAccion > :global(.btn) { flex: 1 1 100%; margin-top: 0; } }
+.errorAccion { margin-top: 12px; }
+
+/* ---------- ficha ---------- */
+.ficha { min-width: 0; }
+.grupoCampos { margin: 0; padding: 16px 20px; border: 0; border-top: 1px solid var(--line); display: grid; gap: 12px; min-width: 0; }
+.ficha > :global(.panel-h) + .grupoCampos { margin-top: 14px; }
+.grupoCampos legend { float: left; width: 100%; padding: 0; margin: 0; font-size: 13.5px; font-weight: 600; color: var(--fg); }
+.grupoCampos legend + * { clear: both; }
+.grupoCampos > :global(.sub) { margin: 0; }
+.grilla { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px 16px; }
+.ancho2 { grid-column: 1 / -1; }
+@media (max-width: 560px) { .grilla { grid-template-columns: minmax(0, 1fr); } .grupoCampos { padding: 14px 16px; } }
+.grilla .check { display: inline-flex; align-items: center; gap: 8px; min-height: 36px; font-size: 14px; color: var(--fg); text-transform: none; letter-spacing: 0; font-weight: 400; cursor: pointer; }
+.grilla .check input { width: 16px; height: 16px; min-width: 0; margin: 0; box-shadow: none; }
+
+.barraGuardar { position: sticky; bottom: 0; display: flex; flex-wrap: wrap; gap: 10px; align-items: center; justify-content: flex-end; padding: 12px 20px; border-top: 1px solid var(--line); background: var(--surface); border-radius: 0 0 var(--r-lg) var(--r-lg); }
+.barraGuardar > [role="alert"] { flex: 1 1 100%; }
+.estadoGuardar { margin-right: auto; font-size: 13px; color: var(--muted); }
+.barraGuardar[data-cambios] { box-shadow: 0 -6px 12px -10px var(--line-strong); }
+.barraGuardar[data-cambios] .estadoGuardar { color: var(--warn-ink); font-weight: 600; }
+@media (max-width: 560px) { .barraGuardar { padding: 12px 16px; } .barraGuardar > :global(.btn) { flex: 1 1 0; } .estadoGuardar { flex: 1 1 100%; } }
+
+/* ---------- checklist ---------- */
+.checklist { margin-top: 12px; }
+.checklist table { min-width: 420px; }
+.checklist th:first-child, .checklist td:first-child { padding-left: 20px; }
+.checklist td, .checklist th { padding-top: 7px; padding-bottom: 7px; }
+.checklist tbody tr:last-child td { border-bottom: 0; }
+.cMarca { width: 46px; }
+.checklist td:global(.num) :global(.mono) { display: block; }
+.filaArea th { background: var(--surface-2); color: var(--fg-2); font-size: 12px; text-transform: none; letter-spacing: 0; font-weight: 600; padding-top: 6px; padding-bottom: 6px; }
+.filaArea[data-propia] th { background: var(--accent-soft); color: var(--accent-ink); }
+tr[data-propia] td { background: color-mix(in srgb, var(--accent-soft) 40%, transparent); }
+.tuArea { margin-left: 8px; font-size: var(--t-xs); text-transform: uppercase; letter-spacing: .05em; font-weight: 600; }
+
+.logistica :global(h4) { margin: 0 0 8px; font-size: var(--t-xs); text-transform: uppercase; letter-spacing: .08em; color: var(--muted); font-weight: 600; }
+
+/* ---------- diálogo de cancelación ---------- */
+.formDialogo { display: grid; gap: 12px; }
+.motivos { display: flex; flex-wrap: wrap; gap: 6px; }
+.motivo { border: 1px solid var(--line-strong); background: var(--surface); color: var(--fg-2); border-radius: var(--r-pill); padding: 3px 10px; font-size: 12.5px; cursor: pointer; }
+.motivo:hover { background: var(--surface-2); color: var(--fg); }
+.motivo[aria-pressed="true"] { background: var(--accent-soft); border-color: var(--accent); color: var(--accent-ink); }
+.peligro { background: var(--crit); border-color: var(--crit); color: var(--on-crit); font-weight: 600; }
+.peligro:hover { background: var(--crit-ink); border-color: var(--crit-ink); color: var(--on-crit); }

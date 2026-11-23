@@ -1,0 +1,806 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Traza Ingresos — Diagramas de flujo</title>
+<style>
+  :root{
+    --ink:#0F172A; --muted:#64748B; --line:#E2E8F0; --bg:#F8FAFC; --card:#FFFFFF;
+    --teal:#0F766E; --blue:#2563EB; --amber:#F59E0B; --violet:#7C3AED;
+    --cyan:#0891B2; --green:#65A30D; --pink:#DB2777; --red:#DC2626;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;color:var(--ink);background:var(--bg);line-height:1.5}
+  header.hero{position:relative;min-height:300px;display:flex;align-items:flex-end;background:#0F172A;overflow:hidden}
+  header.hero img,.heroart{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+  header.hero img{opacity:.9}
+  figure svg{display:block;width:100%;height:170px}
+  header.hero .veil{position:absolute;inset:0;background:linear-gradient(90deg,rgba(15,23,42,.92) 0%,rgba(15,23,42,.72) 45%,rgba(15,23,42,.25) 100%)}
+  header.hero .inner{position:relative;padding:40px 6vw 34px;color:#fff;max-width:1000px}
+  header.hero h1{margin:0 0 8px;font-size:34px;letter-spacing:-.5px}
+  header.hero p{margin:0 0 16px;opacity:.85;max-width:640px}
+  .badges{display:flex;gap:8px;flex-wrap:wrap}
+  .badge{font-size:12px;font-weight:600;padding:5px 11px;border-radius:999px;background:rgba(255,255,255,.14);border:1px solid rgba(255,255,255,.28)}
+  .badge.warn{background:rgba(245,158,11,.22);border-color:rgba(245,158,11,.6)}
+  nav.tabs{position:sticky;top:0;z-index:20;background:rgba(255,255,255,.94);backdrop-filter:blur(6px);border-bottom:1px solid var(--line);display:flex;gap:4px;padding:10px 6vw;overflow-x:auto}
+  nav.tabs a{font-size:13.5px;font-weight:600;color:var(--muted);text-decoration:none;padding:7px 14px;border-radius:8px;white-space:nowrap}
+  nav.tabs a:hover{background:#EEF2FF;color:var(--blue)}
+  main{max-width:1240px;margin:0 auto;padding:34px 24px 70px}
+  section{margin-bottom:56px;scroll-margin-top:70px}
+  h2{font-size:24px;margin:0 0 6px;letter-spacing:-.3px}
+  h2 .num{color:var(--teal);font-weight:800;margin-right:8px}
+  .sub{color:var(--muted);margin:0 0 20px;max-width:860px;font-size:14.5px}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:18px 18px 12px;box-shadow:0 1px 3px rgba(15,23,42,.05)}
+  .svgwrap{overflow-x:auto;padding-bottom:6px}
+  svg{display:block;max-width:100%;height:auto;margin:0 auto}
+  .grid{display:grid;gap:16px}
+  .g4{grid-template-columns:repeat(auto-fit,minmax(230px,1fr))}
+  figure{margin:0;background:var(--card);border:1px solid var(--line);border-radius:14px;overflow:hidden}
+  figure img{width:100%;height:170px;object-fit:cover;display:block}
+  figcaption{padding:12px 14px}
+  figcaption b{display:block;font-size:14px;margin-bottom:3px}
+  figcaption span{font-size:12.5px;color:var(--muted)}
+  .tag{display:inline-block;font-size:11px;font-weight:700;padding:2px 8px;border-radius:6px;color:#fff;margin-bottom:6px}
+  .notes{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:14px;margin-top:18px}
+  .note{background:#fff;border:1px solid var(--line);border-left:4px solid var(--teal);border-radius:10px;padding:12px 14px;font-size:13.5px}
+  .note b{display:block;margin-bottom:4px;font-size:13px}
+  .note.red{border-left-color:var(--red)}
+  .note.amber{border-left-color:var(--amber)}
+  .note.blue{border-left-color:var(--blue)}
+  footer{background:#0F172A;color:#94A3B8;padding:26px 24px;font-size:13px;text-align:center}
+  footer b{color:#E2E8F0}
+  @media print{nav.tabs{display:none}.card{break-inside:avoid}}
+</style>
+</head>
+<body>
+
+<header class="hero">
+  <svg class="heroart" viewBox="0 0 1600 420" preserveAspectRatio="xMidYMid slice" aria-label="Recorrido de ingreso: de la firma del contrato al técnico operativo" role="img">
+    <rect width="1600" height="420" fill="#0F172A"/>
+    <g opacity=".5" stroke="#1E293B" stroke-width="1">
+      <path d="M0 60H1600M0 140H1600M0 220H1600M0 300H1600M0 380H1600"/>
+      <path d="M200 0V420M400 0V420M600 0V420M800 0V420M1000 0V420M1200 0V420M1400 0V420"/>
+    </g>
+    <!-- winding journey path -->
+    <path d="M120 330 C 340 330, 360 150, 560 160 S 860 340, 1050 250 S 1330 90, 1520 120"
+          fill="none" stroke="#1E293B" stroke-width="34" stroke-linecap="round"/>
+    <path d="M120 330 C 340 330, 360 150, 560 160 S 860 340, 1050 250 S 1330 90, 1520 120"
+          fill="none" stroke="#2DD4BF" stroke-width="4" stroke-linecap="round" stroke-dasharray="2 14" opacity=".9"/>
+    <!-- waypoint 1: contrato -->
+    <g transform="translate(120,330)">
+      <circle r="34" fill="#0F172A" stroke="#7C3AED" stroke-width="3"/>
+      <rect x="-15" y="-19" width="30" height="38" rx="4" fill="#EDE9FE"/>
+      <rect x="-9" y="-12" width="18" height="3" rx="1.5" fill="#7C3AED"/>
+      <rect x="-9" y="-5" width="18" height="3" rx="1.5" fill="#A78BFA"/>
+      <rect x="-9" y="2" width="11" height="3" rx="1.5" fill="#A78BFA"/>
+      <path d="M-9 11 q5 -6 9 0 t9 -2" stroke="#F59E0B" stroke-width="2.5" fill="none" stroke-linecap="round"/>
+    </g>
+    <!-- waypoint 2: bodega / EPP -->
+    <g transform="translate(560,160)">
+      <circle r="34" fill="#0F172A" stroke="#0F766E" stroke-width="3"/>
+      <path d="M-16 6 a16 16 0 0 1 32 0 z" fill="#F59E0B"/>
+      <rect x="-20" y="6" width="40" height="6" rx="3" fill="#FCD34F"/>
+      <rect x="-3" y="-16" width="6" height="8" rx="3" fill="#F59E0B"/>
+    </g>
+    <!-- waypoint 3: capacitación -->
+    <g transform="translate(1050,250)">
+      <circle r="34" fill="#0F172A" stroke="#F59E0B" stroke-width="3"/>
+      <rect x="-17" y="-14" width="34" height="26" rx="3" fill="#FFFBEB"/>
+      <rect x="-17" y="-14" width="34" height="7" fill="#F59E0B"/>
+      <rect x="-11" y="-2" width="22" height="3" rx="1.5" fill="#F59E0B"/>
+      <rect x="-11" y="4" width="15" height="3" rx="1.5" fill="#FCD34F"/>
+      <rect x="-4" y="12" width="8" height="6" fill="#F59E0B"/>
+    </g>
+    <!-- waypoint 4: operativo (camioneta) -->
+    <g transform="translate(1520,120)">
+      <circle r="38" fill="#0F766E"/>
+      <path d="M-20 6 h6 l6 -10 h14 l6 10 h8 v6 h-40 z" fill="#ECFEFF"/>
+      <circle cx="-11" cy="14" r="5" fill="#0F172A"/>
+      <circle cx="11" cy="14" r="5" fill="#0F172A"/>
+      <path d="M-12 15 a4 4 0 0 1 8 0" fill="#ECFEFF"/>
+      <circle cx="13" cy="-12" r="5" fill="#FCD34F"/>
+      <path d="M13 -6 v8 M13 0 l6 4 M13 0 l-6 4 M13 8 l5 7 M13 8 l-5 7" stroke="#FCD34F" stroke-width="3" stroke-linecap="round"/>
+    </g>
+    <!-- floating particles -->
+    <g fill="#2DD4BF" opacity=".6">
+      <circle cx="330" cy="90" r="3"/><circle cx="760" cy="80" r="4"/><circle cx="900" cy="360" r="3"/><circle cx="1300" cy="330" r="4"/>
+    </g>
+  </svg>
+  <div class="veil"></div>
+  <div class="inner">
+    <h1>Traza Ingresos — Diagramas de flujo</h1>
+    <p>Del contrato firmado al técnico operativo: el ciclo completo, las 15 tareas con sus dependencias, la navegación de la app y la hoja de ruta por fases.</p>
+    <div class="badges">
+      <span class="badge">✅ Alcance cerrado · 23 nov 2026</span>
+      <span class="badge">4 roles: RRHH · Bodega · Jefatura · Acreditación</span>
+      <span class="badge warn">⚠️ Plazos sin medir (fórmulas F+n)</span>
+    </div>
+  </div>
+</header>
+
+<nav class="tabs">
+  <a href="#ciclo">1 · Ciclo del técnico</a>
+  <a href="#tareas">2 · Las 15 tareas</a>
+  <a href="#navegacion">3 · Navegación de la app</a>
+  <a href="#ruta">4 · Hoja de ruta</a>
+</nav>
+
+<main>
+
+<!-- ============ 1. CICLO COMPLETO ============ -->
+<section id="ciclo">
+  <h2><span class="num">1</span>Ciclo completo del técnico</h2>
+  <p class="sub">De la <b>firma de contrato</b> (disparador, F) al <b>técnico operativo</b>. Incluye las dos decisiones críticas: el espacio mínimo de días hábiles antes del ingreso (<code>M ≥ 3</code>) y la regla de seguridad <b>EPP antes del CAEM práctico</b>. Las áreas externas (Capacitación · TI · Flota) ejecutan fuera de la app y avisan por correo a RRHH.</p>
+
+  <div class="card">
+    <div class="svgwrap">
+    <svg viewBox="0 0 980 1270" role="img" aria-label="Diagrama de flujo del ciclo de un técnico, de la firma al operativo">
+      <defs>
+        <marker id="ah1" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+          <path d="M0,0 L10,5 L0,10 z" fill="#475569"/>
+        </marker>
+        <marker id="ah1r" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+          <path d="M0,0 L10,5 L0,10 z" fill="#DC2626"/>
+        </marker>
+        <marker id="ah1g" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+          <path d="M0,0 L10,5 L0,10 z" fill="#94A3B8"/>
+        </marker>
+      </defs>
+      <rect width="980" height="1270" fill="#FFFFFF"/>
+
+      <!-- start -->
+      <rect x="340" y="20" width="260" height="46" rx="23" fill="#0F172A"/>
+      <text x="470" y="49" text-anchor="middle" fill="#fff" font-size="15" font-weight="700">Inicio: se firma el contrato</text>
+      <line x1="470" y1="66" x2="470" y2="100" stroke="#475569" stroke-width="2" marker-end="url(#ah1)"/>
+
+      <!-- n1 -->
+      <rect x="320" y="100" width="300" height="64" rx="10" fill="#EDE9FE" stroke="#7C3AED" stroke-width="2"/>
+      <text x="470" y="126" text-anchor="middle" font-size="14.5" font-weight="700" fill="#4C1D95">① Firma de contrato · disparador</text>
+      <text x="470" y="148" text-anchor="middle" font-size="11.5" fill="#6D28D9">RRHH · ancla F+0 · no hay pre-aviso</text>
+      <line x1="470" y1="164" x2="470" y2="196" stroke="#475569" stroke-width="2" marker-end="url(#ah1)"/>
+
+      <!-- n2 -->
+      <rect x="320" y="196" width="300" height="64" rx="10" fill="#EDE9FE" stroke="#7C3AED" stroke-width="2"/>
+      <text x="470" y="222" text-anchor="middle" font-size="14.5" font-weight="700" fill="#4C1D95">② Alta del caso en Traza</text>
+      <text x="470" y="244" text-anchor="middle" font-size="11.5" fill="#6D28D9">ficha · Día D · proyecto · cargo · tallas</text>
+      <line x1="470" y1="260" x2="470" y2="278" stroke="#475569" stroke-width="2" marker-end="url(#ah1)"/>
+
+      <!-- d1 -->
+      <polygon points="470,278 620,330 470,382 320,330" fill="#FFFBEB" stroke="#F59E0B" stroke-width="2"/>
+      <text x="470" y="336" text-anchor="middle" font-size="14" font-weight="700" fill="#92400E">¿M ≥ 3 días hábiles?</text>
+      <text x="470" y="355" text-anchor="middle" font-size="11" fill="#B45309">(firma → ingreso)</text>
+      <line x1="620" y1="330" x2="740" y2="330" stroke="#475569" stroke-width="2" marker-end="url(#ah1)"/>
+      <text x="668" y="320" text-anchor="middle" font-size="12" font-weight="700" fill="#64748B">No</text>
+      <rect x="740" y="300" width="210" height="64" rx="10" fill="#FEF2F2" stroke="#DC2626" stroke-width="2"/>
+      <text x="845" y="326" text-anchor="middle" font-size="12.5" font-weight="700" fill="#991B1B">Reubicar checklist</text>
+      <text x="845" y="346" text-anchor="middle" font-size="11.5" fill="#B91C1C">pre-ingreso con RRHH</text>
+      <path d="M845,364 V460 H620" fill="none" stroke="#DC2626" stroke-width="2" stroke-dasharray="6 5" marker-end="url(#ah1r)"/>
+      <text x="470" y="412" text-anchor="middle" font-size="12" font-weight="700" fill="#64748B">Sí</text>
+      <line x1="470" y1="382" x2="470" y2="430" stroke="#475569" stroke-width="2" marker-end="url(#ah1)"/>
+
+      <!-- n3 -->
+      <rect x="320" y="430" width="300" height="136" rx="10" fill="#ECFEFF" stroke="#0891B2" stroke-width="2"/>
+      <text x="470" y="456" text-anchor="middle" font-size="14" font-weight="700" fill="#155E75">③ Tareas pre-ingreso · M−3 a M−1</text>
+      <text x="338" y="482" font-size="12" fill="#0E7490">· Confirma asignación y Día D</text>
+      <text x="510" y="482" font-size="10.5" fill="#64748B">Jefatura</text>
+      <text x="338" y="506" font-size="12" fill="#0E7490">· Agenda de cursos</text>
+      <text x="470" y="506" font-size="10.5" fill="#64748B">Capacitación</text>
+      <text x="338" y="530" font-size="12" fill="#0E7490">· Cuenta y correo</text>
+      <text x="460" y="530" font-size="10.5" fill="#64748B">TI</text>
+      <text x="338" y="554" font-size="12" fill="#0E7490">· EPP por talla</text>
+      <text x="452" y="554" font-size="10.5" fill="#64748B">Bodega</text>
+      <line x1="470" y1="566" x2="470" y2="606" stroke="#475569" stroke-width="2" marker-end="url(#ah1)"/>
+
+      <!-- d2 -->
+      <polygon points="470,606 640,660 470,714 300,660" fill="#FEF2F2" stroke="#DC2626" stroke-width="2"/>
+      <text x="470" y="654" text-anchor="middle" font-size="13.5" font-weight="700" fill="#991B1B">¿EPP entregado antes</text>
+      <text x="470" y="674" text-anchor="middle" font-size="13.5" font-weight="700" fill="#991B1B">del CAEM práctico?</text>
+      <line x1="640" y1="660" x2="740" y2="660" stroke="#DC2626" stroke-width="2" stroke-dasharray="6 5" marker-end="url(#ah1r)"/>
+      <text x="682" y="650" text-anchor="middle" font-size="12" font-weight="700" fill="#DC2626">No</text>
+      <rect x="740" y="628" width="216" height="64" rx="10" fill="#FEF2F2" stroke="#DC2626" stroke-width="2"/>
+      <text x="848" y="654" text-anchor="middle" font-size="12.5" font-weight="700" fill="#991B1B">⚠ epp_en_riesgo_caem</text>
+      <text x="848" y="674" text-anchor="middle" font-size="11.5" fill="#B91C1C">escala a jefatura</text>
+      <path d="M740,660 H690 V530 H620" fill="none" stroke="#DC2626" stroke-width="2" stroke-dasharray="6 5" marker-end="url(#ah1r)"/>
+      <text x="470" y="742" text-anchor="middle" font-size="12" font-weight="700" fill="#64748B">Sí</text>
+      <line x1="470" y1="714" x2="470" y2="760" stroke="#475569" stroke-width="2" marker-end="url(#ah1)"/>
+
+      <!-- n4 -->
+      <rect x="320" y="760" width="300" height="110" rx="10" fill="#FFF7ED" stroke="#F59E0B" stroke-width="2"/>
+      <text x="470" y="786" text-anchor="middle" font-size="14" font-weight="700" fill="#92400E">④ Día D (F+M) · Inducción</text>
+      <text x="338" y="812" font-size="12" fill="#B45309">· Inducción Fácil · Curso ACHS</text>
+      <text x="338" y="836" font-size="12" fill="#B45309">· CAEM online · CAEM práctico</text>
+      <text x="338" y="858" font-size="11" fill="#64748B">Capacitación cierra por correo → RRHH</text>
+      <line x1="470" y1="870" x2="470" y2="900" stroke="#475569" stroke-width="2" marker-end="url(#ah1)"/>
+
+      <!-- d3 -->
+      <polygon points="470,900 620,950 470,1000 320,950" fill="#FFFBEB" stroke="#F59E0B" stroke-width="2"/>
+      <text x="470" y="956" text-anchor="middle" font-size="13.5" font-weight="700" fill="#92400E">¿CAEM práctico</text>
+      <text x="470" y="976" text-anchor="middle" font-size="13.5" font-weight="700" fill="#92400E">aprobado?</text>
+      <line x1="620" y1="950" x2="740" y2="950" stroke="#DC2626" stroke-width="2" stroke-dasharray="6 5" marker-end="url(#ah1r)"/>
+      <text x="682" y="940" text-anchor="middle" font-size="12" font-weight="700" fill="#DC2626">No</text>
+      <rect x="740" y="920" width="210" height="60" rx="10" fill="#FEF2F2" stroke="#DC2626" stroke-width="2"/>
+      <text x="845" y="945" text-anchor="middle" font-size="12.5" font-weight="700" fill="#991B1B">Refuerzo / repite</text>
+      <text x="845" y="965" text-anchor="middle" font-size="11.5" fill="#B91C1C">el curso práctico</text>
+      <path d="M740,950 H690 V815 H620" fill="none" stroke="#DC2626" stroke-width="2" stroke-dasharray="6 5" marker-end="url(#ah1r)"/>
+      <text x="470" y="1026" text-anchor="middle" font-size="12" font-weight="700" fill="#64748B">Sí</text>
+      <line x1="470" y1="1000" x2="470" y2="1050" stroke="#475569" stroke-width="2" marker-end="url(#ah1)"/>
+
+      <!-- n5 -->
+      <rect x="320" y="1050" width="300" height="110" rx="10" fill="#ECFDF5" stroke="#0F766E" stroke-width="2"/>
+      <text x="470" y="1076" text-anchor="middle" font-size="14" font-weight="700" fill="#115E59">⑤ Equipamiento · M+5</text>
+      <text x="338" y="1102" font-size="12" fill="#0F766E">· Cuenta Suite · Herramientas</text>
+      <text x="338" y="1126" font-size="12" fill="#0F766E">· Celular · Camioneta</text>
+      <text x="338" y="1148" font-size="11" fill="#64748B">+ Acreditación ante el mandante</text>
+      <line x1="470" y1="1160" x2="470" y2="1210" stroke="#475569" stroke-width="2" marker-end="url(#ah1)"/>
+
+      <!-- end -->
+      <rect x="340" y="1210" width="260" height="46" rx="23" fill="#0F766E"/>
+      <text x="470" y="1239" text-anchor="middle" fill="#fff" font-size="15" font-weight="700">Técnico operativo ✓</text>
+
+      <!-- external actors -->
+      <rect x="30" y="430" width="210" height="180" rx="10" fill="#F1F5F9" stroke="#94A3B8" stroke-width="2" stroke-dasharray="7 5"/>
+      <text x="135" y="458" text-anchor="middle" font-size="13" font-weight="700" fill="#334155">Áreas externas</text>
+      <text x="135" y="480" text-anchor="middle" font-size="11.5" fill="#475569">Capacitación · TI · Flota</text>
+      <text x="135" y="504" text-anchor="middle" font-size="11.5" fill="#475569">Ejecutan fuera de la app</text>
+      <text x="135" y="528" text-anchor="middle" font-size="11.5" fill="#475569">Avisan por correo a RRHH</text>
+      <text x="135" y="552" text-anchor="middle" font-size="11.5" fill="#475569">que registra el cierre</text>
+      <text x="135" y="586" text-anchor="middle" font-size="11" font-weight="700" fill="#64748B">(decisión AL-05 / AL-08)</text>
+      <path d="M240,498 H320" fill="none" stroke="#94A3B8" stroke-width="2" stroke-dasharray="6 5" marker-end="url(#ah1g)"/>
+      <path d="M240,540 H275 V815 H320" fill="none" stroke="#94A3B8" stroke-width="2" stroke-dasharray="6 5" marker-end="url(#ah1g)"/>
+      <path d="M240,580 H255 V1105 H320" fill="none" stroke="#94A3B8" stroke-width="2" stroke-dasharray="6 5" marker-end="url(#ah1g)"/>
+    </svg>
+    </div>
+  </div>
+
+  <div class="grid g4" style="margin-top:18px">
+    <figure>
+      <svg viewBox="0 0 340 170" preserveAspectRatio="xMidYMid slice" role="img" aria-label="RRHH firma el contrato con el nuevo ingreso">
+        <rect width="340" height="170" fill="#F8FAFC"/>
+        <rect x="0" y="132" width="340" height="38" fill="#E2E8F0"/>
+        <!-- calendario en la pared -->
+        <rect x="258" y="24" width="52" height="46" rx="5" fill="#fff" stroke="#CBD5E1" stroke-width="2"/>
+        <rect x="258" y="24" width="52" height="12" rx="5" fill="#7C3AED"/>
+        <rect x="266" y="44" width="10" height="9" rx="2" fill="#E2E8F0"/>
+        <rect x="281" y="44" width="10" height="9" rx="2" fill="#F59E0B"/>
+        <rect x="296" y="44" width="10" height="9" rx="2" fill="#E2E8F0"/>
+        <rect x="266" y="57" width="10" height="8" rx="2" fill="#E2E8F0"/>
+        <rect x="281" y="57" width="10" height="8" rx="2" fill="#E2E8F0"/>
+        <!-- escritorio -->
+        <rect x="44" y="112" width="252" height="12" rx="4" fill="#94A3B8"/>
+        <rect x="60" y="124" width="10" height="24" fill="#CBD5E1"/>
+        <rect x="270" y="124" width="10" height="24" fill="#CBD5E1"/>
+        <!-- HR (izquierda) -->
+        <path d="M74 112 q0 -34 26 -34 q26 0 26 34 z" fill="#0F766E"/>
+        <circle cx="100" cy="60" r="15" fill="#F2C9A0"/>
+        <path d="M85 56 a15 15 0 0 1 30 0 q-6 -8 -15 -6 q-9 2 -15 6" fill="#334155"/>
+        <!-- nuevo ingreso (derecha) -->
+        <path d="M196 112 q0 -34 26 -34 q26 0 26 34 z" fill="#2563EB"/>
+        <circle cx="222" cy="60" r="15" fill="#F2C9A0"/>
+        <path d="M207 58 a15 15 0 0 1 30 0 q-4 -10 -15 -9 q-11 1 -15 9" fill="#0F172A"/>
+        <!-- contrato sobre el escritorio -->
+        <rect x="144" y="82" width="56" height="34" rx="3" fill="#fff" stroke="#CBD5E1" stroke-width="2"/>
+        <rect x="152" y="90" width="40" height="3" rx="1.5" fill="#CBD5E1"/>
+        <rect x="152" y="97" width="40" height="3" rx="1.5" fill="#CBD5E1"/>
+        <path d="M153 110 q7 -9 13 -1 t14 -5" stroke="#F59E0B" stroke-width="3" fill="none" stroke-linecap="round"/>
+        <!-- manos / apretón -->
+        <path d="M126 96 h20" stroke="#F2C9A0" stroke-width="9" stroke-linecap="round"/>
+        <path d="M214 96 h-18" stroke="#F2C9A0" stroke-width="9" stroke-linecap="round"/>
+        <circle cx="170" cy="96" r="7" fill="#FCD3A4"/>
+      </svg>
+      <figcaption><span class="tag" style="background:#7C3AED">F · disparador</span><b>Firma de contrato</b><span>RRHH da el alta: ficha, Día D, proyecto, cargo y tallas. Todo lo anterior queda fuera del sistema.</span></figcaption>
+    </figure>
+    <figure>
+      <svg viewBox="0 0 340 170" preserveAspectRatio="xMidYMid slice" role="img" aria-label="Bodega entrega el EPP al técnico">
+        <rect width="340" height="170" fill="#F8FAFC"/>
+        <rect x="0" y="138" width="340" height="32" fill="#E2E8F0"/>
+        <!-- estantería -->
+        <rect x="12" y="30" width="96" height="108" rx="4" fill="#E2E8F0" stroke="#CBD5E1" stroke-width="2"/>
+        <rect x="12" y="66" width="96" height="4" fill="#CBD5E1"/>
+        <rect x="12" y="102" width="96" height="4" fill="#CBD5E1"/>
+        <rect x="22" y="42" width="34" height="24" rx="3" fill="#F59E0B"/>
+        <rect x="62" y="46" width="36" height="20" rx="3" fill="#0F766E"/>
+        <rect x="22" y="78" width="40" height="24" rx="3" fill="#2563EB"/>
+        <rect x="68" y="82" width="30" height="20" rx="3" fill="#FCD34F"/>
+        <rect x="22" y="114" width="76" height="18" rx="3" fill="#94A3B8"/>
+        <!-- mostrador -->
+        <rect x="128" y="112" width="200" height="12" rx="4" fill="#94A3B8"/>
+        <rect x="140" y="124" width="10" height="24" fill="#CBD5E1"/>
+        <rect x="306" y="124" width="10" height="24" fill="#CBD5E1"/>
+        <!-- bodeguero -->
+        <path d="M146 112 q0 -32 24 -32 q24 0 24 32 z" fill="#0F766E"/>
+        <circle cx="170" cy="62" r="14" fill="#F2C9A0"/>
+        <path d="M156 60 a14 14 0 0 1 28 0 q-4 -9 -14 -8 q-10 1 -14 8" fill="#334155"/>
+        <!-- técnico con chaleco -->
+        <path d="M254 112 q0 -32 24 -32 q24 0 24 32 z" fill="#334155"/>
+        <path d="M270 82 h16 v30 h-16 z" fill="#F59E0B"/>
+        <circle cx="278" cy="62" r="14" fill="#F2C9A0"/>
+        <path d="M263 58 a14 14 0 0 1 30 0 q-6 -10 -15 -9 q-9 1 -15 9" fill="#0F172A"/>
+        <!-- casco entregado (ambas manos) -->
+        <path d="M198 88 a17 17 0 0 1 34 0 z" fill="#F59E0B"/>
+        <rect x="194" y="88" width="42" height="7" rx="3.5" fill="#FCD34F"/>
+        <path d="M194 70 h-10" stroke="#F2C9A0" stroke-width="9" stroke-linecap="round"/>
+        <path d="M242 70 h10" stroke="#F2C9A0" stroke-width="9" stroke-linecap="round"/>
+        <!-- guantes sobre el mostrador -->
+        <path d="M212 112 q4 -12 12 -8 q-2 -8 6 -6 q8 2 4 10 z" fill="#0F766E"/>
+      </svg>
+      <figcaption><span class="tag" style="background:#0F766E">M−1 · Bodega</span><b>Entrega de EPP</b><span>La regla crítica: el EPP debe estar antes del CAEM práctico. Si falla, escala a jefatura.</span></figcaption>
+    </figure>
+    <figure>
+      <svg viewBox="0 0 340 170" preserveAspectRatio="xMidYMid slice" role="img" aria-label="Inducción en aula el Día D">
+        <rect width="340" height="170" fill="#F8FAFC"/>
+        <rect x="0" y="140" width="340" height="30" fill="#E2E8F0"/>
+        <!-- pizarra -->
+        <rect x="18" y="22" width="170" height="94" rx="6" fill="#fff" stroke="#CBD5E1" stroke-width="3"/>
+        <rect x="30" y="88" width="18" height="18" fill="#F59E0B"/>
+        <rect x="54" y="74" width="18" height="32" fill="#0F766E"/>
+        <rect x="78" y="62" width="18" height="44" fill="#2563EB"/>
+        <path d="M104 96 L126 78 L146 86 L172 52" stroke="#F59E0B" stroke-width="4" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+        <circle cx="172" cy="52" r="5" fill="#F59E0B"/>
+        <rect x="30" y="32" width="70" height="7" rx="3.5" fill="#E2E8F0"/>
+        <rect x="30" y="45" width="48" height="7" rx="3.5" fill="#E2E8F0"/>
+        <!-- instructor -->
+        <path d="M212 130 q0 -38 26 -38 q26 0 26 38 z" fill="#F59E0B"/>
+        <circle cx="238" cy="72" r="15" fill="#F2C9A0"/>
+        <path d="M223 70 a15 15 0 0 1 30 0 q-5 -10 -15 -9 q-10 1 -15 9" fill="#334155"/>
+        <path d="M262 104 L296 84" stroke="#F2C9A0" stroke-width="9" stroke-linecap="round"/>
+        <!-- alumnos (3, sentados) -->
+        <g>
+          <path d="M40 170 q0 -30 22 -30 q22 0 22 30 z" fill="#2563EB"/>
+          <circle cx="62" cy="128" r="13" fill="#F2C9A0"/>
+          <path d="M49 126 a13 13 0 0 1 26 0 q-4 -9 -13 -8 q-9 1 -13 8" fill="#0F172A"/>
+        </g>
+        <g>
+          <path d="M108 170 q0 -30 22 -30 q22 0 22 30 z" fill="#0F766E"/>
+          <circle cx="130" cy="128" r="13" fill="#F2C9A0"/>
+          <path d="M117 126 a13 13 0 0 1 26 0 q-4 -9 -13 -8 q-9 1 -13 8" fill="#334155"/>
+        </g>
+        <g>
+          <path d="M176 170 q0 -30 22 -30 q22 0 22 30 z" fill="#7C3AED"/>
+          <circle cx="198" cy="128" r="13" fill="#F2C9A0"/>
+          <path d="M185 126 a13 13 0 0 1 26 0 q-4 -9 -13 -8 q-9 1 -13 8" fill="#0F172A"/>
+        </g>
+        <!-- insignia CAEM -->
+        <circle cx="304" cy="44" r="20" fill="#ECFDF5" stroke="#0F766E" stroke-width="3"/>
+        <path d="M295 44 l6 6 l13 -14" stroke="#0F766E" stroke-width="4" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+      </svg>
+      <figcaption><span class="tag" style="background:#F59E0B">F+M · Día D</span><b>Inducción y cursos</b><span>ACHS, CAEM online, Inducción Fácil y CAEM práctico. Capacitación cierra por correo a RRHH.</span></figcaption>
+    </figure>
+    <figure>
+      <svg viewBox="0 0 340 170" preserveAspectRatio="xMidYMid slice" role="img" aria-label="Técnico operativo junto a su camioneta">
+        <rect width="340" height="170" fill="#F1F5F9"/>
+        <circle cx="290" cy="38" r="22" fill="#FDE68A"/>
+        <rect x="0" y="132" width="340" height="38" fill="#E2E8F0"/>
+        <path d="M0 132 H340" stroke="#CBD5E1" stroke-width="3"/>
+        <!-- camioneta -->
+        <g>
+          <path d="M132 126 v-30 h44 l22 -24 h48 l14 24 h26 a10 10 0 0 1 10 10 v20 z" fill="#0F766E"/>
+          <path d="M182 76 h36 l12 20 h-56 z" fill="#ECFEFF" opacity=".9"/>
+          <rect x="132" y="104" width="178" height="8" fill="#115E59" opacity=".5"/>
+          <circle cx="172" cy="126" r="15" fill="#334155"/>
+          <circle cx="172" cy="126" r="6" fill="#94A3B8"/>
+          <circle cx="268" cy="126" r="15" fill="#334155"/>
+          <circle cx="268" cy="126" r="6" fill="#94A3B8"/>
+          <rect x="296" y="98" width="14" height="8" rx="3" fill="#FCD34F"/>
+        </g>
+        <!-- técnico operativo -->
+        <g>
+          <path d="M46 132 q0 -40 26 -40 q26 0 26 40 z" fill="#334155"/>
+          <rect x="60" y="98" width="24" height="34" fill="#F59E0B"/>
+          <rect x="60" y="106" width="24" height="5" fill="#FDE68A"/>
+          <circle cx="72" cy="74" r="15" fill="#F2C9A0"/>
+          <!-- casco -->
+          <path d="M57 70 a15 15 0 0 1 30 0 z" fill="#F59E0B"/>
+          <rect x="53" y="70" width="38" height="6" rx="3" fill="#FCD34F"/>
+          <!-- brazo con celular -->
+          <path d="M96 108 L120 96" stroke="#334155" stroke-width="10" stroke-linecap="round"/>
+          <rect x="116" y="82" width="16" height="26" rx="4" fill="#0F172A"/>
+          <rect x="119" y="86" width="10" height="17" rx="2" fill="#2DD4BF"/>
+          <!-- piernas -->
+          <rect x="58" y="130" width="12" height="24" fill="#0F172A"/>
+          <rect x="78" y="130" width="12" height="24" fill="#0F172A"/>
+        </g>
+        <!-- caja de herramientas -->
+        <g>
+          <rect x="16" y="126" width="44" height="24" rx="4" fill="#F59E0B"/>
+          <rect x="16" y="134" width="44" height="5" fill="#B45309"/>
+          <path d="M30 126 v-6 a6 6 0 0 1 12 0 v6" fill="none" stroke="#B45309" stroke-width="4"/>
+        </g>
+        <!-- chapa "operativo" -->
+        <rect x="244" y="34" width="84" height="26" rx="13" fill="#0F766E"/>
+        <text x="286" y="51" text-anchor="middle" font-size="12" font-weight="700" fill="#fff" font-family="sans-serif">OPERATIVO</text>
+      </svg>
+      <figcaption><span class="tag" style="background:#2563EB">M+5 · Fin</span><b>Técnico operativo</b><span>Camioneta, celular y herramientas entregados. Fin del alcance: egresos y traslados quedan fuera.</span></figcaption>
+    </figure>
+  </div>
+
+  <div class="notes">
+    <div class="note red"><b>Regla #1 de seguridad</b>EPP → CAEM práctico. Romper esa dependencia es el riesgo número uno del negocio: sin EPP no se hace el curso práctico.</div>
+    <div class="note amber"><b>Restricción de diseño (M)</b>Si al medir resulta que hay menos de 3 días hábiles entre firma e ingreso, las tareas pre-ingreso no caben y hay que rediseñar el checklist.</div>
+    <div class="note blue"><b>Cadena de habilitaciones</b>firma → cuenta TI → Suite · CAEM práctico → herramientas, celular y camioneta · reserva → camioneta.</div>
+    <div class="note"><b>Plazos anclados en F</b>Cada tarea tiene un offset <code>n</code> desde la fecha de firma: su plazo es <code>sumarHabiles(F, n)</code>. Hoy son fórmulas, no días medidos.</div>
+  </div>
+</section>
+
+<!-- ============ 2. LAS 15 TAREAS ============ -->
+<section id="tareas">
+  <h2><span class="num">2</span>Las 15 tareas con sus dependencias</h2>
+  <p class="sub">Carriles por área · eje horizontal = plazo propuesto desde la firma (<code>F+n</code>). Las flechas son las <b>dependencias reales</b> que bloquean el flujo; la columna del Día D viene resaltada. Nodos y offsets según <code>ALCANCE.md §8</code>.</p>
+
+  <div class="card">
+    <div class="svgwrap">
+    <svg viewBox="0 0 1660 700" role="img" aria-label="Diagrama de las 15 tareas por carril de área con sus dependencias">
+      <defs>
+        <marker id="ah2" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+          <path d="M0,0 L10,5 L0,10 z" fill="#334155"/>
+        </marker>
+      </defs>
+      <rect width="1660" height="700" fill="#FFFFFF"/>
+
+      <!-- Día D band -->
+      <rect x="610" y="86" width="140" height="566" rx="8" fill="#FEF3C7" opacity=".65"/>
+      <text x="680" y="640" text-anchor="middle" font-size="12" font-weight="700" fill="#B45309">Día D</text>
+
+      <!-- column headers -->
+      <g font-size="13" font-weight="700" fill="#334155" text-anchor="middle">
+        <text x="230" y="50">F+0</text>
+        <text x="380" y="50">M−3</text>
+        <text x="530" y="50">M−1</text>
+        <text x="680" y="50">M</text>
+        <text x="830" y="50">M+1</text>
+        <text x="980" y="50">M+2</text>
+        <text x="1130" y="50">M+3</text>
+        <text x="1280" y="50">M+4</text>
+        <text x="1520" y="50">M+5</text>
+      </g>
+      <g font-size="11" fill="#94A3B8" text-anchor="middle">
+        <text x="380" y="68">pre-ingreso</text>
+        <text x="530" y="68">pre-ingreso</text>
+        <text x="1520" y="68">equipamiento</text>
+      </g>
+
+      <!-- lane labels -->
+      <g font-size="14" font-weight="700" fill="#334155" text-anchor="end">
+        <text x="150" y="155">RRHH</text>
+        <text x="150" y="230">Proyectos</text>
+        <text x="150" y="305">Capacitación</text>
+        <text x="150" y="380">Logística</text>
+        <text x="150" y="455">TI</text>
+        <text x="150" y="530">Flota</text>
+        <text x="150" y="605">Acreditación</text>
+      </g>
+      <g stroke="#E2E8F0" stroke-width="1">
+        <line x1="165" y1="187" x2="1645" y2="187"/>
+        <line x1="165" y1="262" x2="1645" y2="262"/>
+        <line x1="165" y1="337" x2="1645" y2="337"/>
+        <line x1="165" y1="412" x2="1645" y2="412"/>
+        <line x1="165" y1="487" x2="1645" y2="487"/>
+        <line x1="165" y1="562" x2="1645" y2="562"/>
+      </g>
+
+      <!-- dependencies -->
+      <g fill="none" stroke="#334155" stroke-width="2">
+        <path d="M230,177 V450 H470" marker-end="url(#ah2)"/>
+        <path d="M590,450 H605 V375 H620" marker-end="url(#ah2)"/>
+        <path d="M530,348 V110 H1280 V273" marker-end="url(#ah2)"/>
+        <path d="M1040,300 H1220" marker-end="url(#ah2)"/>
+        <path d="M1340,300 C1400,300 1400,375 1460,375" marker-end="url(#ah2)"/>
+        <path d="M1340,300 C1420,300 1385,450 1460,450" marker-end="url(#ah2)"/>
+        <path d="M1340,300 C1440,300 1375,525 1460,525" marker-end="url(#ah2)"/>
+        <path d="M1040,525 H1460" marker-end="url(#ah2)"/>
+      </g>
+      <text x="885" y="100" font-size="11.5" font-weight="700" fill="#64748B">5 · EPP bloquea el CAEM práctico (regla crítica)</text>
+
+      <!-- nodes -->
+      <g font-size="10.5" text-anchor="middle">
+        <!-- 1 -->
+        <rect x="170" y="123" width="120" height="54" rx="8" fill="#EDE9FE" stroke="#7C3AED" stroke-width="2"/>
+        <text x="230" y="145" font-weight="700" font-size="11" fill="#4C1D95">1 · Firma de contrato</text>
+        <text x="230" y="164" fill="#6D28D9">RRHH · F+0</text>
+        <!-- 2 -->
+        <rect x="320" y="198" width="120" height="54" rx="8" fill="#DBEAFE" stroke="#2563EB" stroke-width="2"/>
+        <text x="380" y="220" font-weight="700" font-size="11" fill="#1D4ED8">2 · Asignación y Día D</text>
+        <text x="380" y="239" fill="#2563EB">Jefatura · M−3</text>
+        <!-- 3 -->
+        <rect x="320" y="273" width="120" height="54" rx="8" fill="#FFF7ED" stroke="#F59E0B" stroke-width="2"/>
+        <text x="380" y="295" font-weight="700" font-size="11" fill="#92400E">3 · Agenda de cursos</text>
+        <text x="380" y="314" fill="#B45309">Capacitación · M−3</text>
+        <!-- 5 -->
+        <rect x="470" y="348" width="120" height="54" rx="8" fill="#ECFDF5" stroke="#0F766E" stroke-width="2"/>
+        <text x="530" y="370" font-weight="700" font-size="11" fill="#115E59">5 · EPP por talla</text>
+        <text x="530" y="389" fill="#0F766E">Bodega · M−1</text>
+        <!-- 4 -->
+        <rect x="470" y="423" width="120" height="54" rx="8" fill="#ECFEFF" stroke="#0891B2" stroke-width="2"/>
+        <text x="530" y="445" font-weight="700" font-size="11" fill="#155E75">4 · Cuenta y correo</text>
+        <text x="530" y="464" fill="#0891B2">TI · M−1</text>
+        <!-- 11 -->
+        <rect x="620" y="348" width="120" height="54" rx="8" fill="#ECFDF5" stroke="#0F766E" stroke-width="2"/>
+        <text x="680" y="370" font-weight="700" font-size="11" fill="#115E59">11 · Cuenta Suite</text>
+        <text x="680" y="389" fill="#0F766E">Bodega · M</text>
+        <!-- 7 -->
+        <rect x="770" y="273" width="120" height="54" rx="8" fill="#FFF7ED" stroke="#F59E0B" stroke-width="2"/>
+        <text x="830" y="295" font-weight="700" font-size="11" fill="#92400E">7 · Curso ACHS</text>
+        <text x="830" y="314" fill="#B45309">Capacitación · M+1</text>
+        <!-- 8 -->
+        <rect x="920" y="273" width="120" height="54" rx="8" fill="#FFF7ED" stroke="#F59E0B" stroke-width="2"/>
+        <text x="980" y="295" font-weight="700" font-size="11" fill="#92400E">8 · CAEM online</text>
+        <text x="980" y="314" fill="#B45309">Capacitación · M+2</text>
+        <!-- 6 -->
+        <rect x="920" y="498" width="120" height="54" rx="8" fill="#F7FEE7" stroke="#65A30D" stroke-width="2"/>
+        <text x="980" y="520" font-weight="700" font-size="11" fill="#3F6212">6 · Reserva camioneta</text>
+        <text x="980" y="539" fill="#65A30D">Flota · M+2</text>
+        <!-- 9 -->
+        <rect x="1070" y="273" width="120" height="54" rx="8" fill="#FFF7ED" stroke="#F59E0B" stroke-width="2"/>
+        <text x="1130" y="295" font-weight="700" font-size="11" fill="#92400E">9 · Inducción Fácil</text>
+        <text x="1130" y="314" fill="#B45309">Capacitación · M+3</text>
+        <!-- 10 -->
+        <rect x="1220" y="273" width="120" height="54" rx="8" fill="#FDE68A" stroke="#D97706" stroke-width="3"/>
+        <text x="1280" y="295" font-weight="700" font-size="11" fill="#92400E">10 · CAEM práctico</text>
+        <text x="1280" y="314" fill="#B45309">Capacitación · M+4</text>
+        <!-- 13 -->
+        <rect x="1460" y="348" width="120" height="54" rx="8" fill="#ECFDF5" stroke="#0F766E" stroke-width="2"/>
+        <text x="1520" y="370" font-weight="700" font-size="11" fill="#115E59">13 · Herramientas</text>
+        <text x="1520" y="389" fill="#0F766E">Bodega · M+5</text>
+        <!-- 14 -->
+        <rect x="1460" y="423" width="120" height="54" rx="8" fill="#ECFEFF" stroke="#0891B2" stroke-width="2"/>
+        <text x="1520" y="445" font-weight="700" font-size="11" fill="#155E75">14 · Celular</text>
+        <text x="1520" y="464" fill="#0891B2">TI · M+5</text>
+        <!-- 15 -->
+        <rect x="1460" y="498" width="120" height="54" rx="8" fill="#F7FEE7" stroke="#65A30D" stroke-width="2"/>
+        <text x="1520" y="520" font-weight="700" font-size="11" fill="#3F6212">15 · Camioneta</text>
+        <text x="1520" y="539" fill="#65A30D">Flota · M+5</text>
+        <!-- 12 -->
+        <rect x="1460" y="573" width="120" height="54" rx="8" fill="#FCE7F3" stroke="#DB2777" stroke-width="2"/>
+        <text x="1520" y="595" font-weight="700" font-size="11" fill="#9D174D">12 · Acreditación</text>
+        <text x="1520" y="614" fill="#DB2777">Mandante · M+5</text>
+      </g>
+
+      <!-- legend -->
+      <g font-size="12" fill="#475569">
+        <text x="165" y="678" font-weight="700" fill="#0F172A">Dependencias críticas:</text>
+        <text x="330" y="678">1 → 4 → 11 (firma → TI → Suite)</text>
+        <text x="590" y="678">5 → 10 (EPP → CAEM práctico)</text>
+        <text x="830" y="678">8 → 10 (CAEM online → práctico)</text>
+        <text x="1075" y="678">10 → 13/14/15 · 6 → 15</text>
+      </g>
+    </svg>
+    </div>
+  </div>
+
+  <div class="notes">
+    <div class="note red"><b>La flecha 5 → 10</b>EPP por talla (Bodega) bloquea el CAEM práctico (Capacitación). Es la única dependencia que cruza dos áreas con regla de seguridad.</div>
+    <div class="note blue"><b>La flecha larga de arriba</b>1 → 4 → 11: sin firma no hay cuenta de TI, y sin cuenta no hay cuenta Suite en Bodega.</div>
+    <div class="note amber"><b>Tareas sin dependencia</b>2, 3, 6 y 12 pueden avanzar en paralelo; solo dependen de que exista el alta del caso.</div>
+    <div class="note"><b>Offsets = propuestas</b>Los valores M−3 … M+5 son fórmulas sin medir. Se convierten en días en la reunión con cada área (Fase 0).</div>
+  </div>
+</section>
+
+<!-- ============ 3. NAVEGACIÓN ============ -->
+<section id="navegacion">
+  <h2><span class="num">3</span>Flujo de navegación de la app</h2>
+  <p class="sub">Del <code>/</code> a cada pantalla, según los dos roles existentes. Al entregar una línea en bodega, la tarea del técnico se cierra y la matriz, los KPI y el catastro se actualizan <b>sin recargar</b>.</p>
+
+  <div class="card">
+    <div class="svgwrap">
+    <svg viewBox="0 0 990 700" role="img" aria-label="Diagrama de navegación desde la raíz hasta las pantallas de Jefatura y Logística">
+      <defs>
+        <marker id="ah3" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+          <path d="M0,0 L10,5 L0,10 z" fill="#475569"/>
+        </marker>
+      </defs>
+      <rect width="990" height="700" fill="#FFFFFF"/>
+
+      <!-- root -->
+      <rect x="395" y="24" width="200" height="46" rx="23" fill="#0F172A"/>
+      <text x="495" y="53" text-anchor="middle" fill="#fff" font-size="15" font-weight="700">Abrir “/”</text>
+      <line x1="495" y1="70" x2="495" y2="110" stroke="#475569" stroke-width="2" marker-end="url(#ah3)"/>
+
+      <!-- decision -->
+      <polygon points="495,110 645,160 495,210 345,160" fill="#FFFBEB" stroke="#F59E0B" stroke-width="2"/>
+      <text x="495" y="166" text-anchor="middle" font-size="13.5" font-weight="700" fill="#92400E">¿Sesión guardada?</text>
+
+      <!-- branch no -->
+      <line x1="345" y1="160" x2="175" y2="160" stroke="#475569" stroke-width="2" marker-end="url(#ah3)"/>
+      <text x="255" y="149" text-anchor="middle" font-size="12" font-weight="700" fill="#64748B">No</text>
+      <rect x="30" y="136" width="145" height="48" rx="9" fill="#F1F5F9" stroke="#94A3B8" stroke-width="2"/>
+      <text x="102" y="157" text-anchor="middle" font-size="12" font-weight="700" fill="#334155">Selector de vista</text>
+      <text x="102" y="175" text-anchor="middle" font-size="10.5" fill="#64748B">(solo demostrativo)</text>
+
+      <!-- branch si -->
+      <line x1="645" y1="160" x2="815" y2="160" stroke="#475569" stroke-width="2" marker-end="url(#ah3)"/>
+      <text x="730" y="149" text-anchor="middle" font-size="12" font-weight="700" fill="#64748B">Sí</text>
+      <rect x="815" y="136" width="150" height="48" rx="9" fill="#F1F5F9" stroke="#94A3B8" stroke-width="2"/>
+      <text x="890" y="157" text-anchor="middle" font-size="12" font-weight="700" fill="#334155">Portada del rol</text>
+      <text x="890" y="175" text-anchor="middle" font-size="10.5" fill="#64748B">guardada</text>
+
+      <!-- to panels -->
+      <path d="M102,184 V270 H240" fill="none" stroke="#475569" stroke-width="2" marker-end="url(#ah3)"/>
+      <path d="M102,270 H560 V300" fill="none" stroke="#475569" stroke-width="2" stroke-dasharray="6 5" marker-end="url(#ah3)"/>
+      <path d="M890,184 V270 H800" fill="none" stroke="#475569" stroke-width="2" marker-end="url(#ah3)"/>
+      <path d="M890,270 H430 V300" fill="none" stroke="#475569" stroke-width="2" stroke-dasharray="6 5" marker-end="url(#ah3)"/>
+
+      <!-- panel Jefatura -->
+      <rect x="40" y="300" width="400" height="300" rx="14" fill="#EFF6FF" stroke="#2563EB" stroke-width="2"/>
+      <rect x="40" y="300" width="400" height="46" rx="14" fill="#2563EB"/>
+      <rect x="40" y="332" width="400" height="14" fill="#2563EB"/>
+      <text x="240" y="330" text-anchor="middle" font-size="15" font-weight="700" fill="#fff">Vista Jefatura de proyecto</text>
+      <g font-size="12.5" fill="#1E3A8A">
+        <rect x="62" y="364" width="356" height="40" rx="8" fill="#fff" stroke="#BFDBFE"/>
+        <text x="78" y="382" font-weight="700" font-family="ui-monospace,Menlo,monospace" font-size="12">/jefatura/resumen</text>
+        <text x="78" y="398" font-size="11" fill="#64748B">5 KPI · áreas · flujo · solicitudes</text>
+
+        <rect x="62" y="412" width="356" height="40" rx="8" fill="#fff" stroke="#BFDBFE"/>
+        <text x="78" y="430" font-weight="700" font-family="ui-monospace,Menlo,monospace" font-size="12">/jefatura/seguimiento</text>
+        <text x="78" y="446" font-size="11" fill="#64748B">matriz técnico × 15 tareas</text>
+
+        <rect x="62" y="460" width="356" height="40" rx="8" fill="#fff" stroke="#BFDBFE"/>
+        <text x="78" y="478" font-weight="700" font-family="ui-monospace,Menlo,monospace" font-size="12">/jefatura/grupos</text>
+        <text x="78" y="494" font-size="11" fill="#64748B">avance y vencidas por cohorte</text>
+
+        <rect x="62" y="508" width="356" height="40" rx="8" fill="#fff" stroke="#BFDBFE"/>
+        <text x="78" y="526" font-weight="700" font-size="12.5">Ficha del técnico (drawer)</text>
+        <text x="78" y="542" font-size="11" fill="#64748B">6 pasos + checklist por área</text>
+
+        <rect x="62" y="556" width="356" height="34" rx="8" fill="#fff" stroke="#BFDBFE"/>
+        <text x="78" y="578" font-weight="700" font-family="ui-monospace,Menlo,monospace" font-size="12">/jefatura/solicitudes/:id</text>
+      </g>
+
+      <!-- panel Logística -->
+      <rect x="550" y="300" width="400" height="300" rx="14" fill="#ECFDF5" stroke="#0F766E" stroke-width="2"/>
+      <rect x="550" y="300" width="400" height="46" rx="14" fill="#0F766E"/>
+      <rect x="550" y="332" width="400" height="14" fill="#0F766E"/>
+      <text x="750" y="330" text-anchor="middle" font-size="15" font-weight="700" fill="#fff">Vista Logística / Bodega</text>
+      <g font-size="12.5" fill="#115E59">
+        <rect x="572" y="376" width="356" height="48" rx="8" fill="#fff" stroke="#A7F3D0"/>
+        <text x="588" y="396" font-weight="700" font-family="ui-monospace,Menlo,monospace" font-size="12">/logistica/bandeja</text>
+        <text x="588" y="414" font-size="11" fill="#64748B">Por tomar · Mías · En curso · Entregadas</text>
+
+        <rect x="572" y="436" width="356" height="48" rx="8" fill="#fff" stroke="#A7F3D0"/>
+        <text x="588" y="456" font-weight="700" font-family="ui-monospace,Menlo,monospace" font-size="12">/logistica/solicitudes/:id</text>
+        <text x="588" y="474" font-size="11" fill="#64748B">tomar · preparar · reservar · entregar</text>
+
+        <rect x="572" y="496" width="356" height="48" rx="8" fill="#fff" stroke="#A7F3D0"/>
+        <text x="588" y="516" font-weight="700" font-family="ui-monospace,Menlo,monospace" font-size="12">/logistica/catastro</text>
+        <text x="588" y="534" font-size="11" fill="#64748B">stock, faltantes y lista de compra</text>
+      </g>
+
+      <!-- sync note -->
+      <path d="M750,600 V634" fill="none" stroke="#475569" stroke-width="2" marker-end="url(#ah3)"/>
+      <rect x="40" y="634" width="910" height="50" rx="10" fill="#0F172A"/>
+      <text x="495" y="655" text-anchor="middle" font-size="12.5" font-weight="700" fill="#F59E0B">Entregar línea → mutación → react-query invalida la caché</text>
+      <text x="495" y="674" text-anchor="middle" font-size="12" fill="#CBD5E1">la matriz de jefatura, los KPI y el catastro cambian sin recargar: ése es el corazón del producto</text>
+    </svg>
+    </div>
+  </div>
+</section>
+
+<!-- ============ 4. HOJA DE RUTA ============ -->
+<section id="ruta">
+  <h2><span class="num">4</span>Hoja de ruta por fases</h2>
+  <p class="sub">El orden de trabajo desde el alcance cerrado hasta las integraciones. La <b>Fase 0 es la única que depende de personas</b>: medir el número <code>M</code> con RRHH y luego los 15 plazos con cada área.</p>
+
+  <div class="card">
+    <div class="svgwrap">
+    <svg viewBox="0 0 1450 430" role="img" aria-label="Hoja de ruta en cinco fases">
+      <defs>
+        <marker id="ah4" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+          <path d="M0,0 L10,5 L0,10 z" fill="#0F766E"/>
+        </marker>
+      </defs>
+      <rect width="1450" height="430" fill="#FFFFFF"/>
+
+      <!-- Fase 0 -->
+      <rect x="20" y="50" width="260" height="300" rx="14" fill="#FFFBEB" stroke="#F59E0B" stroke-width="3"/>
+      <rect x="20" y="50" width="260" height="56" rx="14" fill="#F59E0B"/>
+      <rect x="20" y="92" width="260" height="14" fill="#F59E0B"/>
+      <text x="150" y="76" text-anchor="middle" font-size="14.5" font-weight="800" fill="#fff">FASE 0 · Validar</text>
+      <text x="150" y="96" text-anchor="middle" font-size="12" fill="#7C2D12">1–2 semanas · EN CURSO</text>
+      <g font-size="12.5" fill="#92400E">
+        <text x="40" y="136">· Medir M con RRHH</text>
+        <text x="40" y="164">  (planilla MEDICION-M.xlsx)</text>
+        <text x="40" y="192">· Medir los 15 plazos</text>
+        <text x="40" y="216">  con cada área</text>
+        <text x="40" y="244">· Catálogo, tallas y</text>
+        <text x="40" y="268">  calendario de feriados</text>
+      </g>
+      <rect x="36" y="296" width="228" height="42" rx="8" fill="#fff" stroke="#F59E0B"/>
+      <text x="150" y="313" text-anchor="middle" font-size="11" font-weight="700" fill="#92400E">Entregable: ALCANCE.md §8</text>
+      <text x="150" y="330" text-anchor="middle" font-size="11" fill="#B45309">con plazos reales</text>
+
+      <line x1="280" y1="200" x2="312" y2="200" stroke="#0F766E" stroke-width="3" marker-end="url(#ah4)"/>
+
+      <!-- Fase 1 -->
+      <rect x="312" y="50" width="260" height="300" rx="14" fill="#EFF6FF" stroke="#2563EB" stroke-width="2"/>
+      <rect x="312" y="50" width="260" height="56" rx="14" fill="#2563EB"/>
+      <rect x="312" y="92" width="260" height="14" fill="#2563EB"/>
+      <text x="442" y="76" text-anchor="middle" font-size="14.5" font-weight="800" fill="#fff">FASE 1 · Backend</text>
+      <text x="442" y="96" text-anchor="middle" font-size="12" fill="#DBEAFE">2–3 semanas</text>
+      <g font-size="12.5" fill="#1E40AF">
+        <text x="332" y="136">· 17 endpoints REST</text>
+        <text x="332" y="164">  (ARQUITECTURA §7.2)</text>
+        <text x="332" y="192">· Persistencia real</text>
+        <text x="332" y="220">· VITE_API_MODE=http</text>
+        <text x="332" y="248">· Las 106 pruebas</text>
+        <text x="332" y="272">  contra el contrato</text>
+      </g>
+      <rect x="328" y="296" width="228" height="42" rx="8" fill="#fff" stroke="#2563EB"/>
+      <text x="442" y="313" text-anchor="middle" font-size="11" font-weight="700" fill="#1E40AF">Entregable: datos que</text>
+      <text x="442" y="330" text-anchor="middle" font-size="11" fill="#2563EB">sobreviven al recargar</text>
+
+      <line x1="572" y1="200" x2="604" y2="200" stroke="#0F766E" stroke-width="3" marker-end="url(#ah4)"/>
+
+      <!-- Fase 2 -->
+      <rect x="604" y="50" width="260" height="300" rx="14" fill="#ECFEFF" stroke="#0891B2" stroke-width="2"/>
+      <rect x="604" y="50" width="260" height="56" rx="14" fill="#0891B2"/>
+      <rect x="604" y="92" width="260" height="14" fill="#0891B2"/>
+      <text x="734" y="76" text-anchor="middle" font-size="14.5" font-weight="800" fill="#fff">FASE 2 · Alta + roles</text>
+      <text x="734" y="96" text-anchor="middle" font-size="12" fill="#CFFAFE">1–2 semanas</text>
+      <g font-size="12.5" fill="#155E75">
+        <text x="624" y="136">· RRHH crea el caso</text>
+        <text x="624" y="164">  al firmar el contrato</text>
+        <text x="624" y="192">· Login con 4 roles:</text>
+        <text x="624" y="216">  Bodega · RRHH ·</text>
+        <text x="624" y="240">  Jefatura · Acreditación</text>
+        <text x="624" y="272">· Vista de acreditación</text>
+      </g>
+      <rect x="620" y="296" width="228" height="42" rx="8" fill="#fff" stroke="#0891B2"/>
+      <text x="734" y="313" text-anchor="middle" font-size="11" font-weight="700" fill="#155E75">Entregable: fin del</text>
+      <text x="734" y="330" text-anchor="middle" font-size="11" fill="#0891B2">selector demostrativo</text>
+
+      <line x1="864" y1="200" x2="896" y2="200" stroke="#0F766E" stroke-width="3" marker-end="url(#ah4)"/>
+
+      <!-- Fase 3 -->
+      <rect x="896" y="50" width="260" height="300" rx="14" fill="#F5F3FF" stroke="#7C3AED" stroke-width="2"/>
+      <rect x="896" y="50" width="260" height="56" rx="14" fill="#7C3AED"/>
+      <rect x="896" y="92" width="260" height="14" fill="#7C3AED"/>
+      <text x="1026" y="76" text-anchor="middle" font-size="14.5" font-weight="800" fill="#fff">FASE 3 · Avisos</text>
+      <text x="1026" y="96" text-anchor="middle" font-size="12" fill="#EDE9FE">1–2 semanas</text>
+      <g font-size="12.5" fill="#5B21B6">
+        <text x="916" y="136">· Reutilizar los avisos</text>
+        <text x="916" y="160">  ya calculados</text>
+        <text x="916" y="192">· Canal decidido:</text>
+        <text x="916" y="216">  correo / Teams / WA</text>
+        <text x="916" y="248">· Escalamiento:</text>
+        <text x="916" y="272">  a quién y cuándo</text>
+      </g>
+      <rect x="912" y="296" width="228" height="42" rx="8" fill="#fff" stroke="#7C3AED"/>
+      <text x="1026" y="313" text-anchor="middle" font-size="11" font-weight="700" fill="#5B21B6">Entregable: las áreas</text>
+      <text x="1026" y="330" text-anchor="middle" font-size="11" fill="#7C3AED">se enteran sin entrar</text>
+
+      <line x1="1156" y1="200" x2="1188" y2="200" stroke="#0F766E" stroke-width="3" marker-end="url(#ah4)"/>
+
+      <!-- Fase 4 -->
+      <rect x="1188" y="50" width="242" height="300" rx="14" fill="#F1F5F9" stroke="#94A3B8" stroke-width="2" stroke-dasharray="8 6"/>
+      <rect x="1188" y="50" width="242" height="56" rx="14" fill="#334155"/>
+      <rect x="1188" y="92" width="242" height="14" fill="#334155"/>
+      <text x="1309" y="76" text-anchor="middle" font-size="14.5" font-weight="800" fill="#fff">FASE 4 · Integraciones</text>
+      <text x="1309" y="96" text-anchor="middle" font-size="12" fill="#CBD5E1">a futuro</text>
+      <g font-size="12.5" fill="#334155">
+        <text x="1206" y="136">· Suite de Logística</text>
+        <text x="1206" y="164">· Aplicativo interno</text>
+        <text x="1206" y="192">  actual</text>
+        <text x="1206" y="224">· Egresos y traslados</text>
+        <text x="1206" y="252">· Notificaciones</text>
+        <text x="1206" y="276">  automáticas</text>
+      </g>
+      <rect x="1204" y="296" width="210" height="42" rx="8" fill="#fff" stroke="#94A3B8"/>
+      <text x="1309" y="313" text-anchor="middle" font-size="11" font-weight="700" fill="#334155">Entregable: Suite</text>
+      <text x="1309" y="330" text-anchor="middle" font-size="11" fill="#64748B">integrada</text>
+
+      <!-- footer bar -->
+      <rect x="20" y="374" width="1410" height="40" rx="10" fill="#ECFDF5" stroke="#0F766E"/>
+      <text x="725" y="399" text-anchor="middle" font-size="13" font-weight="700" fill="#115E59">Orden de trabajo: ✅ alcance cerrado (6 decisiones) → 🔴 medir M con RRHH → medir los 15 plazos con cada área → backend</text>
+    </svg>
+    </div>
+  </div>
+</section>
+
+</main>
+
+<footer>
+  <b>Traza Ingresos</b> · diagramas generados desde ALCANCE.md y MAPA-PROYECTO.md · 23 nov 2026<br>
+  Los plazos mostrados son <b>fórmulas F+n sin medir</b> — no reportar cumplimiento con estos números.
+</footer>
+
+</body>
+</html>
