@@ -5,12 +5,14 @@
 import { asistenciaVigente, compararSesiones, esCursoId, esVigente } from "@/domain/capacitacion";
 import {
   CURSO_POR_ID,
+  TALLAS_CALZADO_FICHA,
+  TALLAS_ROPA_FICHA,
   TAREAS,
   TAREA_POR_ID,
   TIPOS_SOLICITUD,
   TIPO_SOLICITUD,
 } from "@/domain/constantes";
-import { esHabil, fmt, sumarHabiles } from "@/domain/fechas";
+import { esFechaValida, esHabil, fmt, sumarHabiles } from "@/domain/fechas";
 import { completarTecnico, derivarIngreso, type IngresoHechos, type TareaHechos, type TecnicoHechos } from "@/domain/reglasIngreso";
 import { normalizarRut, validarFicha, validarNuevoIngreso, type ErroresCampos } from "@/domain/rrhh";
 import {
@@ -33,6 +35,7 @@ import type {
   IngresoId,
   ItemSolicitud,
   SesionCurso,
+  Stock,
   TareaDefId,
   TipoSolicitud,
 } from "@/domain/types";
@@ -63,7 +66,6 @@ export type OperacionesV2 = Pick<
   | "crearSesion"
 >;
 
-const ES_FECHA = /^\d{4}-\d{2}-\d{2}$/;
 const ES_HORA = /^([01]\d|2[0-3]):[0-5]\d$/;
 
 function errorCampos(campos: ErroresCampos, mensaje = "Revisa los datos marcados."): ApiError {
@@ -132,6 +134,15 @@ export function crearOperacionesV2({ store, op, validarActor, evento }: ApoyoMoc
     });
   }
 
+  /** Crea con stock 0 los SKU que aparecen por una talla nueva (p. ej. calzado 35): así salen como faltantes. */
+  function asegurarStock(items: readonly ItemSolicitud[]): void {
+    for (const i of items) {
+      if (store.stock.has(i.skuId)) continue;
+      const st = stockParaSku(i.skuId, hoy);
+      if (st) store.stock.set(i.skuId, st);
+    }
+  }
+
   /** Línea de Logística para un ingreso nuevo: se suma a la solicitud abierta del grupo y proyecto, o crea una. */
   function agregarLinea(h: IngresoHechos, tipo: TipoSolicitud): void {
     const tareaDefId = TIPO_SOLICITUD[tipo].tareaDefId;
@@ -174,6 +185,7 @@ export function crearOperacionesV2({ store, op, validarActor, evento }: ApoyoMoc
       entregadaPorId: null,
     };
     s.lineas.push(linea);
+    asegurarStock(linea.items);
     h.tareas[tareaDefId].solicitudId = s.id;
     h.tareas[tareaDefId].lineaId = lineaId;
     if (!nueva) {
@@ -196,6 +208,7 @@ export function crearOperacionesV2({ store, op, validarActor, evento }: ApoyoMoc
         const items = itemsPara(h, s.tipo, l.id, l.items);
         if (JSON.stringify(items.map((i) => [i.skuId, i.cantidad])) === antes) continue;
         l.items = items;
+        asegurarStock(items);
         evento({
           solicitudId: s.id, tipo: "linea_actualizada", autorId, lineaId: l.id,
           texto: `${quien} actualizó la ficha de ${h.tecnico.nombre}: se recalcularon sus ítems`,
@@ -221,8 +234,9 @@ export function crearOperacionesV2({ store, op, validarActor, evento }: ApoyoMoc
     return g;
   }
 
+  /** Técnicos que ocupan cupo: todo salvo "reprogramado" y salvo ingresos cancelados (no aparecen en las lecturas). */
   function ocupados(s: SesionCurso): number {
-    return s.inscritos.filter((a) => a.estado !== "reprogramado").length;
+    return s.inscritos.filter((a) => a.estado !== "reprogramado" && !store.ingresosHechos.get(a.ingresoId)?.cancelado).length;
   }
 
   /** Inscribe a un ingreso nuevo en la sesión de cada curso de su grupo (la crea si no existe o está llena). */
@@ -255,9 +269,8 @@ export function crearOperacionesV2({ store, op, validarActor, evento }: ApoyoMoc
     return s;
   }
 
-  function fechaValida(f: unknown): f is ISODate {
-    return typeof f === "string" && ES_FECHA.test(f);
-  }
+  /** Fecha de calendario real: una fecha inexistente ("2026-09-31") nunca llega a los hechos. */
+  const fechaValida = esFechaValida;
 
   /** Datos de ficha limpios a partir de lo que llega del formulario (solo las claves presentes). */
   function limpiarFicha(c: CambiosFicha): Partial<TecnicoHechos> {
@@ -465,6 +478,10 @@ export function crearOperacionesV2({ store, op, validarActor, evento }: ApoyoMoc
         }
         const curso = CURSO_POR_ID[s.cursoId];
         const t = h.tareas[s.cursoId];
+        // Con el curso ya aprobado, solo se puede tocar la asistencia que lo aprobó (para corregirla).
+        if (t.cerradaEl && a.estado !== "aprobado") {
+          throw new ApiError("transicion_invalida", `${h.tecnico.nombre} ya aprobó ${curso.nombre} el ${fmt(t.cerradaEl)}.`);
+        }
         if (esVigente(input.estado) && !esVigente(a.estado)) {
           const otra = vigenteHechos(h.id, s.cursoId);
           if (otra && otra.sesion.id !== s.id) {
@@ -474,7 +491,6 @@ export function crearOperacionesV2({ store, op, validarActor, evento }: ApoyoMoc
           }
         }
         if (input.estado === "aprobado" && a.estado !== "aprobado") {
-          if (t.cerradaEl) throw new ApiError("transicion_invalida", `${h.tecnico.nombre} ya aprobó ${curso.nombre} el ${fmt(t.cerradaEl)}.`);
           const bloqueadaPor = derivado(h).tareas[s.cursoId].bloqueadaPor;
           if (bloqueadaPor.length) {
             const nombres = bloqueadaPor.map((d) => TAREA_POR_ID[d].nombre).join(" y ");
@@ -530,7 +546,15 @@ export function crearOperacionesV2({ store, op, validarActor, evento }: ApoyoMoc
           if (f < hoy) throw errorCampos({ nuevaFecha: "La fecha no puede estar en el pasado." });
           if (f < h.diaD) throw errorCampos({ nuevaFecha: "Un curso no puede ser antes del Día D." });
           const candidatas = [...store.sesionesHechos.values()]
-            .filter((x) => x.cursoId === input.cursoId && x.fecha === f && ocupados(x) < x.cupo && x.id !== origen?.sesion.id)
+            .filter(
+              (x) =>
+                x.cursoId === input.cursoId &&
+                x.fecha === f &&
+                ocupados(x) < x.cupo &&
+                x.id !== origen?.sesion.id &&
+                // Una sesión donde ya tiene historial (ausente, reprobado) no se reutiliza: se busca o crea otra.
+                !x.inscritos.some((a) => a.ingresoId === h.id && a.estado !== "reprogramado"),
+            )
             .sort((a, b) => Number(b.grupoId === h.grupoId) - Number(a.grupoId === h.grupoId));
           destino = candidatas[0];
           if (!destino) {
@@ -544,9 +568,16 @@ export function crearOperacionesV2({ store, op, validarActor, evento }: ApoyoMoc
             store.sesionesHechos.set(id, destino);
           }
         }
+        // Un técnico tiene a lo más un registro por sesión. Solo se reutiliza uno "reprogramado";
+        // una ausencia o reprobación en esa sesión es historial y no se pisa.
         const previo = destino.inscritos.find((a) => a.ingresoId === h.id);
         if (previo && esVigente(previo.estado)) throw errorCampos({ destino: `${h.tecnico.nombre} ya está inscrito en esa sesión.` });
-        if (ocupados(destino) >= destino.cupo && !(previo && previo.estado !== "reprogramado")) {
+        if (previo && previo.estado !== "reprogramado") {
+          throw errorCampos({
+            destino: `${h.tecnico.nombre} quedó ${previo.estado} en esa sesión: elige otra sesión o una fecha nueva.`,
+          });
+        }
+        if (ocupados(destino) >= destino.cupo) {
           throw new ApiError("conflicto", "La sesión no tiene cupo.", { sesionId: destino.id, cupo: destino.cupo });
         }
         if (origen) {
@@ -620,4 +651,21 @@ export function crearOperacionesV2({ store, op, validarActor, evento }: ApoyoMoc
       }),
   };
   return ops;
+}
+
+/**
+ * Stock vacío (0 en bodega, 0 en compra) para un SKU válido según el catálogo: ítem que controla stock y talla
+ * admitida por la ficha (calzado 35–47, ropa S–XXL, o sin talla). null si el SKU no corresponde a nada.
+ */
+export function stockParaSku(skuId: string, hoy: ISODate): Stock | null {
+  const [itemId, talla = null] = skuId.split(":") as [string, string?];
+  const item = CATALOGO.find((c) => c.id === itemId);
+  if (!item || !item.controlaStock) return null;
+  const valida =
+    item.tipoTalla === "ninguna"
+      ? talla === null
+      : item.tipoTalla === "calzado"
+        ? talla !== null && TALLAS_CALZADO_FICHA.map(String).includes(talla)
+        : talla !== null && (TALLAS_ROPA_FICHA as string[]).includes(talla);
+  return valida ? { skuId, itemId, talla, enBodega: 0, enCompra: 0, actualizadoEl: hoy } : null;
 }

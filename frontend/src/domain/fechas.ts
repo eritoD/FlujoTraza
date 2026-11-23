@@ -29,6 +29,16 @@ function desdeMs(ms: number): ISODate {
   return `${y}-${m}-${dd}`;
 }
 
+/** true si es texto "YYYY-MM-DD" y una fecha de calendario real (rechaza "2026-09-31", "2026-02-30"). */
+export function esFechaValida(f: unknown): f is ISODate {
+  return typeof f === "string" && /^\d{4}-\d{2}-\d{2}$/.test(f) && desdeMs(aMs(f)) === f;
+}
+
+/** Lanza si la fecha no es válida: evita bucles infinitos al contar días hasta una fecha inexistente. */
+function exigirFecha(f: ISODate, nombre: string): void {
+  if (!esFechaValida(f)) throw new RangeError(`Fecha no válida en ${nombre}: "${f}"`);
+}
+
 /** Fecha ISO a partir de año, mes (1–12) y día. */
 export function crearFecha(anio: number, mes: number, dia: number): ISODate {
   return desdeMs(Date.UTC(anio, mes - 1, dia));
@@ -54,6 +64,8 @@ export function mismoDia(a: ISODate, b: ISODate): boolean {
 
 /** Avanza (n > 0) o retrocede (n < 0) n días hábiles. Con n = 0 devuelve la misma fecha. */
 export function sumarHabiles(f: ISODate, n: number, feriados: readonly ISODate[] = []): ISODate {
+  exigirFecha(f, "sumarHabiles");
+  if (!Number.isInteger(n)) throw new RangeError(`sumarHabiles requiere un entero: ${n}`);
   const s = n < 0 ? -1 : 1;
   let c = Math.abs(n);
   let r = f;
@@ -67,6 +79,8 @@ export function sumarHabiles(f: ISODate, n: number, feriados: readonly ISODate[]
 /** Días hábiles desde a hasta b, con signo (bd del prototipo). */
 export function diasHabiles(a: ISODate, b: ISODate, feriados: readonly ISODate[] = []): number {
   if (a === b) return 0;
+  exigirFecha(a, "diasHabiles");
+  exigirFecha(b, "diasHabiles");
   const s = b > a ? 1 : -1;
   let n = 0;
   let r = a;

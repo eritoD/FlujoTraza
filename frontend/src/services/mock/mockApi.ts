@@ -42,7 +42,7 @@ import {
   type IngresosApi,
 } from "../api";
 import { nombrePersona, textoEntrega, type EventoNuevo } from "./generarLogistica";
-import { crearOperacionesV2 } from "./operacionesV2";
+import { crearOperacionesV2, stockParaSku } from "./operacionesV2";
 import { compararEventosDesc, crearStore, type MockStore } from "./store";
 
 export interface OpcionesMock {
@@ -412,7 +412,8 @@ export function crearMockApi(opciones: OpcionesMock = {}): IngresosApi & { store
     ajustarStock: (skuId, input: AjustarStockInput) =>
       op(() => {
         validarActor(input);
-        const st = store.stock.get(skuId);
+        // Un SKU válido del catálogo que aún no tiene stock (talla nueva) se crea al ajustarlo.
+        const st = store.stock.get(skuId) ?? stockParaSku(skuId, hoy);
         if (!st) throw new ApiError("no_encontrado", `No existe el SKU ${skuId}.`);
         const valido = (n: unknown) => n === undefined || (Number.isInteger(n) && (n as number) >= 0);
         if (input.enBodega === undefined && input.enCompra === undefined) {
@@ -421,6 +422,7 @@ export function crearMockApi(opciones: OpcionesMock = {}): IngresosApi & { store
         if (!valido(input.enBodega) || !valido(input.enCompra)) {
           throw new ApiError("validacion", "Las cantidades deben ser números enteros mayores o iguales a cero.");
         }
+        store.stock.set(skuId, st);
         if (input.enBodega !== undefined) st.enBodega = input.enBodega;
         if (input.enCompra !== undefined) st.enCompra = input.enCompra;
         st.actualizadoEl = hoy;

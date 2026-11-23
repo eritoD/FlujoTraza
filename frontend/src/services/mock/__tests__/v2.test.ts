@@ -370,3 +370,81 @@ describe("los números de Jefatura y Logística no se mueven", () => {
     expect(p.filter((x) => x.areaId === "capacitacion").map((x) => x.id)).toEqual(["marcela-fuentes", "tomas-aguilera", "javiera-nunez"]);
   });
 });
+
+describe("correcciones de la revisión (commit 0e3fdde)", () => {
+  it("1. fechas inexistentes se rechazan con validacion (no cuelgan la derivación)", async () => {
+    const api = crearMockApi();
+    const i = await api.crearIngreso(nuevo());
+    expect(await codigo(api.cerrarTarea({ ...rrhh, ingresoId: i.id, tareaDefId: "contrato", fecha: "2026-09-31" }))).toBe("validacion");
+    // Fecha inexistente que queda entre el pre-aviso y hoy: antes se guardaba y la derivación no terminaba.
+    const viejo = (await api.listIngresos()).find(
+      (x) => !x.cancelado && x.preAviso < "2026-11-00" && ["acred", "reserva", "cuenta", "entrega", "cel"].some((t) => x.tareas[t as "acred"].estado === "vencida"),
+    )!;
+    const t = (["acred", "reserva", "cuenta", "entrega", "cel"] as const).find((k) => viejo.tareas[k].estado === "vencida")!;
+    expect(await codigo(api.cerrarTarea({ ...rrhh, ingresoId: viejo.id, tareaDefId: t, fecha: "2026-11-00" }))).toBe("validacion");
+    expect((await api.getIngreso(viejo.id)).tareas[t].cerradaEl).toBeNull();
+    expect(await codigo(api.crearSesion({ ...cap, cursoId: "achs", grupoId: "g11-23", fecha: "2026-11-31", encargadoId: "marcela-fuentes" }))).toBe("validacion");
+    expect(await codigo(api.reprogramarCurso({ ...cap, ingresoId: i.id, cursoId: "achs", nuevaFecha: "2026-12-32", motivo: "x" }))).toBe("validacion");
+    expect((await api.getIngreso(i.id)).tareas.contrato.cerradaEl).toBeNull();
+  });
+
+  it("2. tallas de ficha sin SKU en bodega crean el SKU con stock 0: aparece como faltante y se puede ajustar y reservar", async () => {
+    const api = crearMockApi();
+    const i = await api.crearIngreso(nuevo({ tecnico: { ...nuevo().tecnico, tallas: { calzado: 35, ropa: "XXL" } } }));
+    const c = await api.getCatastro();
+    const zap = c.filas.find((f) => f.skuId === "zapatos-seguridad:35")!;
+    expect(zap).toMatchObject({ enBodega: 0, faltante: 1, aComprar: 1 });
+    expect(c.filas.some((f) => f.skuId === "ropa-trabajo:XXL")).toBe(true);
+    await api.ajustarStock("zapatos-seguridad:35", { ...bodega, enBodega: 2 });
+    const epp = (await api.listSolicitudes({ ingresoId: i.id, tipo: "epp" }))[0];
+    await api.tomarSolicitud(epp.id, bodega);
+    const item = epp.lineas[0].items.find((x) => x.skuId === "zapatos-seguridad:35")!;
+    const d = await api.actualizarItems(epp.id, { ...bodega, itemIds: [item.id], estado: "reservado" });
+    expect(d.lineas[0].items.find((x) => x.id === item.id)!.estado).toBe("reservado");
+    // actualizarTecnico también crea el SKU; ajustarStock acepta SKU válidos del catálogo y rechaza los inventados.
+    await api.actualizarTecnico(i.id, { ...rrhh, tallas: { calzado: 47, ropa: "XXL" } });
+    expect(api.store.stock.has("zapatos-seguridad:47")).toBe(true);
+    expect((await api.ajustarStock("chaleco-reflectante:XXL", { ...bodega, enCompra: 3 })).enCompra).toBe(3);
+    expect(await codigo(api.ajustarStock("zapatos-seguridad:99", { ...bodega, enBodega: 1 }))).toBe("no_encontrado");
+    expect(await codigo(api.ajustarStock("cuenta-suite", { ...bodega, enBodega: 1 }))).toBe("no_encontrado");
+  });
+
+  it("3. un ingreso cancelado no ocupa cupo", async () => {
+    const api = crearMockApi();
+    const a = await api.crearIngreso(nuevo());
+    const s = api.store.sesionesHechos.get("ses-g12-7-achs")!;
+    s.cupo = 1;
+    await api.cancelarIngreso(a.id, "Desiste", rrhh);
+    const b = await api.crearIngreso(nuevo({ tecnico: { ...nuevo().tecnico, rut: "12345678-5" }, diaD: "2026-12-04" }));
+    const r = await api.reprogramarCurso({ ...cap, ingresoId: b.id, cursoId: "achs", sesionDestinoId: s.id, motivo: "Junta grupos" });
+    expect(r.id).toBe(s.id);
+    expect(r.inscritos.map((x) => x.ingresoId)).toEqual([b.id]);
+  });
+
+  it("4. reprogramar a una sesión donde estaba ausente conserva la ausencia y no la pisa", async () => {
+    const api = crearMockApi();
+    const hoySes = (await api.listSesiones({ desde: HOY, hasta: HOY, cursoId: "facil" }))[0];
+    const ingresoId = hoySes.inscritos.find((x) => x.estado === "inscrito")!.ingresoId;
+    await api.registrarAsistencia({ ...cap, sesionId: hoySes.id, ingresoId, estado: "ausente", motivo: "Licencia médica" });
+    expect(await codigo(api.reprogramarCurso({ ...cap, ingresoId, cursoId: "facil", sesionDestinoId: hoySes.id, motivo: "x" }))).toBe("validacion");
+    const otra = await api.reprogramarCurso({ ...cap, ingresoId, cursoId: "facil", nuevaFecha: HOY, motivo: "Recupera hoy" });
+    expect(otra.id).not.toBe(hoySes.id);
+    const vieja = await api.getSesion(hoySes.id);
+    expect(vieja.inscritos.filter((x) => x.ingresoId === ingresoId)).toEqual([{ ingresoId, estado: "ausente", motivo: "Licencia médica" }]);
+    expect(asistenciaVigente(await api.listSesiones(), ingresoId, "facil")!.sesion.id).toBe(otra.id);
+  });
+
+  it("5. con el curso ya aprobado no se reactiva ni cambia otra asistencia del curso", async () => {
+    const api = crearMockApi();
+    // Técnico con ACHS aprobado tras una reprogramación: su registro viejo sigue "reprogramado"; marcamos uno "ausente".
+    const s = (await api.listSesiones({ cursoId: "achs" })).find((x) => x.inscritos.some((a) => a.estado === "reprogramado"))!;
+    const a = s.inscritos.find((x) => x.estado === "reprogramado")!;
+    const h = api.store.sesionesHechos.get(s.id)!.inscritos.find((x) => x.ingresoId === a.ingresoId)!;
+    h.estado = "ausente";
+    delete h.reprogramadaA;
+    expect((await api.getIngreso(a.ingresoId)).tareas.achs.cerradaEl).not.toBeNull();
+    for (const estado of ["inscrito", "asistio", "reprobado"] as const) {
+      expect(await codigo(api.registrarAsistencia({ ...cap, sesionId: s.id, ingresoId: a.ingresoId, estado })), estado).toBe("transicion_invalida");
+    }
+  });
+});

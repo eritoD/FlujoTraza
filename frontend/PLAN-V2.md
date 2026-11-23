@@ -262,7 +262,16 @@ Comportamiento clave:
 - **reprogramarCurso**: destino con fecha ≥ hoy y ≥ Día D, del mismo curso, con cupo. Con `nuevaFecha` (hábil) se
   reutiliza una sesión del mismo curso y fecha con cupo (prefiere la del grupo) o se crea una copiando horario y lugar.
   La asistencia vigente de origen pasa a `reprogramado` (`motivo`, `reprogramadaA`); una `ausente`/`reprobado` previa
-  queda como historial. Volver a una sesión donde estaba `reprogramado` reutiliza ese registro.
+  queda como historial. Volver a una sesión donde estaba `reprogramado` reutiliza ese registro. Un técnico tiene a lo
+  más un registro por sesión: si en la sesión destino quedó `ausente`/`reprobado`, `sesionDestinoId` da `validacion`
+  (campo `destino`) y `nuevaFecha` busca o crea otra sesión. Los ingresos cancelados no ocupan cupo.
+- **registrarAsistencia** con el curso ya aprobado: solo se puede cambiar la asistencia que lo aprobó; cualquier otra
+  asistencia de ese curso da `transicion_invalida`.
+- **Fechas**: toda fecha de entrada debe ser de calendario real (`esFechaValida` en `domain/fechas.ts`; "2026-09-31" →
+  `validacion`). `diasHabiles`/`sumarHabiles` lanzan `RangeError` ante fechas inválidas en vez de colgarse.
+- **Tallas sin SKU en bodega** (calzado 35–37 o 46–47, ropa XXL): al crear la orden o cambiar tallas se crea el SKU con
+  stock 0, de modo que el catastro lo muestra como faltante por comprar. `ajustarStock` también crea cualquier SKU
+  válido del catálogo que aún no exista (ítem con control de stock y talla admitida); los demás dan `no_encontrado`.
 
 ### 4. Endpoints REST nuevos (base `/api/v1`, implementados en `services/http/httpApi.ts`)
 

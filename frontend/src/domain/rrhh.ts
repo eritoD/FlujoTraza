@@ -10,7 +10,7 @@ import {
   TALLAS_ROPA_FICHA,
   TAREAS,
 } from "./constantes";
-import { diasHabiles, esHabil, pct, sumarHabiles } from "./fechas";
+import { diasHabiles, esFechaValida, esHabil, pct, sumarHabiles } from "./fechas";
 import { nivel } from "./metricas";
 import type {
   AreaId,
@@ -97,14 +97,8 @@ export function validarTelefono(s: string): boolean {
   return /^\+?[\d\s-]+$/.test(s.trim()) && s.replace(/\D/g, "").length >= 8;
 }
 
-const ES_FECHA = /^\d{4}-\d{2}-\d{2}$/;
-
-function fechaValida(f: unknown): f is ISODate {
-  if (typeof f !== "string" || !ES_FECHA.test(f)) return false;
-  const [y, m, d] = f.split("-").map(Number);
-  const dt = new Date(Date.UTC(y, m - 1, d));
-  return dt.getUTCFullYear() === y && dt.getUTCMonth() === m - 1 && dt.getUTCDate() === d;
-}
+/** Fecha de calendario real (alias de fechas.esFechaValida). */
+const fechaValida = esFechaValida;
 
 /**
  * Errores por campo. Claves planas, iguales a las del formulario: "nombre", "rut", "cargo", "telefono",

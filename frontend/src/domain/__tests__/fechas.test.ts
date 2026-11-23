@@ -33,3 +33,18 @@ describe("fechas", () => {
     expect(pct(1, 0)).toBeNull();
   });
 });
+
+describe("fechas inválidas (revisión v2)", () => {
+  it("esFechaValida rechaza fechas inexistentes", async () => {
+    const { esFechaValida } = await import("../fechas");
+    expect(esFechaValida("2026-11-12")).toBe(true);
+    expect(esFechaValida("2026-09-31")).toBe(false);
+    expect(esFechaValida("2026-02-30")).toBe(false);
+    expect(esFechaValida("2026-11-1")).toBe(false);
+  });
+  it("diasHabiles y sumarHabiles lanzan en vez de colgarse", async () => {
+    const { diasHabiles, sumarHabiles } = await import("../fechas");
+    expect(() => diasHabiles("2026-12-02", "2026-09-31")).toThrow(RangeError);
+    expect(() => sumarHabiles("2026-11-12", Infinity)).toThrow(RangeError);
+  });
+});
