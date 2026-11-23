@@ -13,10 +13,12 @@ interface Props {
   onCambiar: (cambio: Partial<FiltroBandeja>) => void;
   onOrden: (orden: Orden) => void;
   onLimpiar: () => void;
+  ocultarOrden?: boolean;
+  busquedaTecnico?: boolean;
 }
 
 /** Filtros de la bandeja: tipo, proyecto, grupo de ingreso, búsqueda y orden. */
-export function FiltrosBandeja({ filtro, contexto, orden, onCambiar, onOrden, onLimpiar }: Props) {
+export function FiltrosBandeja({ filtro, contexto, orden, onCambiar, onOrden, onLimpiar, ocultarOrden, busquedaTecnico }: Props) {
   const activos = Boolean(filtro.tipo || filtro.proyectoId || filtro.grupoId || filtro.q);
   return (
     <div className={`filters ${css.filtros}`}>
@@ -50,7 +52,7 @@ export function FiltrosBandeja({ filtro, contexto, orden, onCambiar, onOrden, on
           ))}
         </select>
       </Campo>
-      <Campo etiqueta="Ordenar por" htmlFor="bandeja-orden">
+      {!ocultarOrden && <Campo etiqueta="Ordenar por" htmlFor="bandeja-orden">
         <select id="bandeja-orden" value={orden} onChange={(e) => onOrden(e.target.value as Orden)}>
           {ORDENES.map((o) => (
             <option key={o.id} value={o.id}>
@@ -58,12 +60,12 @@ export function FiltrosBandeja({ filtro, contexto, orden, onCambiar, onOrden, on
             </option>
           ))}
         </select>
-      </Campo>
+      </Campo>}
       <Campo etiqueta="Buscar" htmlFor="bandeja-q" className={css.buscar}>
         <input
           id="bandeja-q"
           type="search"
-          placeholder="Folio, proyecto o técnico"
+          placeholder={busquedaTecnico ? "Nombre o RUT del técnico" : "Folio, proyecto o técnico"}
           value={filtro.q}
           onChange={(e) => onCambiar({ q: e.target.value })}
         />

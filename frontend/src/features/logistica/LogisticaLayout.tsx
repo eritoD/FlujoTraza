@@ -8,7 +8,7 @@ export default function LogisticaLayout() {
   return (
     <>
       <Pestanas etiqueta="Vistas de Logística">
-        <NavLink to="/logistica/bandeja">Bandeja</NavLink>
+        <NavLink to="/logistica/bandeja">Centro de atención</NavLink>
         <NavLink to="/logistica/catastro">Catastro</NavLink>
       </Pestanas>
       <main className="wrap" style={{ paddingTop: 16 }}>

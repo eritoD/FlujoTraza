@@ -23,6 +23,7 @@ import { invalidarTrasMutacion } from "@/services/queries";
 import { useQueryClient } from "@tanstack/react-query";
 import { agruparPorGrupo, enVista, sePuedeTomar, type SeccionGrupo, leerOrden, leerTipo, leerVer, pasaFiltro, VISTAS, type FiltroBandeja, type Ver } from "./vistas";
 import css from "./bandeja.module.css";
+import { CentroBodega, type ModoBodega } from "../centro/CentroBodega";
 
 export default function BandejaPage() {
   const [params, setParams] = useSearchParams();
@@ -36,6 +37,8 @@ export default function BandejaPage() {
   const [tomandoGrupo, setTomandoGrupo] = useState<string | null>(null);
   const qc = useQueryClient();
 
+  const modoParam = params.get("modo");
+  const modo: ModoBodega = modoParam === "jornada" || modoParam === "grupos" || modoParam === "tecnicos" || modoParam === "solicitudes" ? modoParam : params.has("ver") ? "solicitudes" : "jornada";
   const ver = leerVer(params.get("ver"));
   const filtro: FiltroBandeja = {
     tipo: leerTipo(params.get("tipo")),
@@ -91,7 +94,7 @@ export default function BandejaPage() {
   const alTomarGrupo = async (sec: SeccionGrupo) => {
     const porTomar = sec.solicitudes.filter(sePuedeTomar);
     if (!porTomar.length) return;
-    const nombre = sec.grupo?.nombre ?? sec.grupoId;
+    const nombre = sec.grupo?.nombre ?? (sec.grupoId === "seleccion" ? "Selección de solicitudes" : sec.grupoId);
     const n = porTomar.length;
     setTomandoGrupo(sec.grupoId);
     await ejecutar(
@@ -134,14 +137,21 @@ export default function BandejaPage() {
   return (
     <section className={`view ${css.vista}`}>
       <div className={css.cabecera}>
-        <h1>Solicitudes</h1>
+        <h1>Bodega · Centro de atención</h1>
         <p>
           {ctx ? `Corte: ${fmtLargo(ctx.hoy)} · ` : ""}
-          Operando como <b>{nombrePersona(ctx, personaId)}</b>. {orden === "grupo" ? "Agrupadas por grupo de ingreso; dentro de cada grupo, las más urgentes primero." : "Las más urgentes van primero."}
+          Operando como <b>{nombrePersona(ctx, personaId)}</b>. {modo === "solicitudes" ? (orden === "grupo" ? "Agrupadas por ingreso; las más urgentes primero." : "Las más urgentes van primero.") : "Organiza la preparación y las entregas por grupo o técnico."}
         </p>
       </div>
 
-      <div className="panel">
+      <nav className={css.pestanas} aria-label="Formas de atender en Bodega">
+        {([ ["jornada", "Mi jornada"], ["grupos", "Por grupo de ingreso"], ["tecnicos", "Por técnico / selección"], ["solicitudes", "Solicitudes"] ] as const).map(([id, texto]) => <Link key={id} to={`?${new URLSearchParams({ ...Object.fromEntries(params), modo: id })}`} aria-current={modo === id ? "page" : undefined}>{texto}</Link>)}
+      </nav>
+      {modo !== "solicitudes" && <>
+        <div className="panel"><div className={css.cuerpo}><FiltrosBandeja filtro={filtro} contexto={ctx} orden={orden} onCambiar={c => cambiarParams({ ...(c.tipo !== undefined ? { tipo: c.tipo } : {}), ...(c.proyectoId !== undefined ? { proyecto: c.proyectoId } : {}), ...(c.grupoId !== undefined ? { grupo: c.grupoId } : {}), ...(c.q !== undefined ? { q: c.q } : {}) })} onOrden={o => cambiarParams({ orden: o })} onLimpiar={() => cambiarParams({ tipo: "", proyecto: "", grupo: "", q: "" })} ocultarOrden busquedaTecnico /><AvisoError mensaje={error} onCerrar={limpiar} /></div></div>
+        {solicitudes.isError || contexto.isError ? <EstadoCarga error={solicitudes.error ?? contexto.error} onReintentar={() => { void solicitudes.refetch(); void contexto.refetch(); }} /> : ctx && solicitudes.data ? <CentroBodega modo={modo} contexto={ctx} solicitudes={solicitudes.data.filter(s => pasaFiltro(s, { ...filtro, q: "" }, ctx))} busqueda={filtro.q} onGrupo={id => cambiarParams({ grupo: id, modo: "tecnicos" })} ocupado={tomandoGrupo !== null || tomandoId !== null} onTomarGrupo={lista => void alTomarGrupo({ grupoId: "seleccion", grupo: undefined, solicitudes: lista })} /> : <EstadoCarga texto="Cargando centro de atención…" />}
+      </>}
+      {modo === "solicitudes" && <div className="panel">
         <nav className={css.pestanas} aria-label="Filtrar solicitudes por etapa">
           {VISTAS.map((v) => (
             <Link key={v.id} to={hrefVista(v.id)} replace aria-current={v.id === ver ? "page" : undefined}>
@@ -232,7 +242,7 @@ export default function BandejaPage() {
             </table>
           </div>
         )}
-      </div>
+      </div>}
     </section>
   );
 }

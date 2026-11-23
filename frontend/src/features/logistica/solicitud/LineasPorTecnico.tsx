@@ -2,6 +2,7 @@
  * "Por técnico": cada técnico con sus tallas, sus ítems y el botón Entregar (o Crear cuenta) cuando su línea
  * está lista y sin bloqueo. Si espera a otra área, lo dice ("Espera a TI: Cuenta y correo").
  */
+import { useEffect, useRef } from "react";
 import { Boton } from "@/components/Boton";
 import { Chip } from "@/components/Chip";
 import { ETIQUETA_ESTADO_ITEM, ETIQUETA_ESTADO_LINEA } from "@/domain/constantes";
@@ -12,6 +13,7 @@ import css from "./solicitud.module.css";
 
 interface Props {
   s: Solicitud;
+  tecnicoElegido?: string | null;
   contexto: Contexto | undefined;
   /** Se pueden reservar o marcar faltantes ítem por ítem. */
   editable: boolean;
@@ -37,7 +39,9 @@ const NIVEL_LINEA: Record<EstadoLinea, Nivel> = {
   anulada: "neutral",
 };
 
-export function LineasPorTecnico({ s, contexto, editable, puedeEntregar, ocupado, onEntregar, onReservar, onFaltante }: Props) {
+export function LineasPorTecnico({ s, tecnicoElegido, contexto, editable, puedeEntregar, ocupado, onEntregar, onReservar, onFaltante }: Props) {
+  const elegidaRef = useRef<HTMLTableRowElement>(null);
+  useEffect(() => { elegidaRef.current?.scrollIntoView({ block: "center", behavior: "smooth" }); }, [tecnicoElegido]);
   const catalogo = contexto?.catalogo ?? [];
   const suite = s.tipo === "suite";
 
@@ -60,7 +64,7 @@ export function LineasPorTecnico({ s, contexto, editable, puedeEntregar, ocupado
             const bloqueada = l.bloqueadaPor.length > 0 && (l.estado === "pendiente" || l.estado === "lista");
             const entregable = puedeEntregar && l.estado === "lista" && !bloqueada;
             return (
-              <tr key={l.id} className={anulada ? css.anuladaFila : undefined}>
+              <tr key={l.id} ref={l.ingresoId === tecnicoElegido ? elegidaRef : undefined} data-seleccionada={l.ingresoId === tecnicoElegido || undefined} className={anulada ? css.anuladaFila : undefined}>
                 <td>
                   <div className={css.item}>{l.tecnico.nombre}</div>
                   <div className="sub">{l.tecnico.cargo}</div>

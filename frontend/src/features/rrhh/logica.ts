@@ -4,7 +4,7 @@
  */
 import { AREAS, CAMPOS_FICHA, ETAPAS_RRHH, META_ANTICIPACION_PREAVISO } from "@/domain/constantes";
 import { diasHabiles, esHabil, sumarDias, sumarHabiles } from "@/domain/fechas";
-import { anticipacionPreaviso, camposFaltantes, etapaRrhh, normalizarRut, type PlazoPrevisto } from "@/domain/rrhh";
+import { camposFaltantes, etapaRrhh, normalizarRut, type PlazoPrevisto } from "@/domain/rrhh";
 import type {
   AreaId,
   CampoFicha,
@@ -84,51 +84,6 @@ export function agruparPorEtapa(ingresos: readonly Ingreso[]): Record<EtapaRrhh,
   for (const e of ETAPAS_ACTIVAS) r[e].sort(compararOrden);
   for (const e of ETAPAS_CERRADAS) r[e].sort((a, b) => -compararOrden(a, b));
   return r;
-}
-
-export interface AlertaFaltantes {
-  ingreso: Ingreso;
-  campos: CampoFicha[];
-}
-export interface AlertaAnticipacion {
-  ingreso: Ingreso;
-  /** Días hábiles de anticipación del pre-aviso (bajo la meta). */
-  dias: number;
-}
-export interface AlertaContrato {
-  ingreso: Ingreso;
-  estado: "vencida" | "porvencer";
-  atraso: number;
-}
-export interface AlertasRrhh {
-  faltantes: AlertaFaltantes[];
-  anticipacion: AlertaAnticipacion[];
-  contrato: AlertaContrato[];
-  total: number;
-}
-
-/**
- * Alertas del pipeline. Datos faltantes: toda orden vigente (Logística y TI los necesitan aunque ya
- * haya ingresado). Pre-aviso con poca anticipación y contrato vencido o por vencer: solo órdenes que
- * aún no llegan al Día D, porque es donde RRHH todavía puede hacer algo.
- */
-export function alertasRrhh(ingresos: readonly Ingreso[], feriados: readonly ISODate[] = []): AlertasRrhh {
-  const faltantes: AlertaFaltantes[] = [];
-  const anticipacion: AlertaAnticipacion[] = [];
-  const contrato: AlertaContrato[] = [];
-  for (const i of [...ingresos].sort(compararOrden)) {
-    if (i.cancelado) continue;
-    const campos = camposFaltantes(i.tecnico);
-    if (campos.length) faltantes.push({ ingreso: i, campos });
-    if (!ETAPAS_ACTIVAS.includes(etapaRrhh(i))) continue;
-    const dias = anticipacionPreaviso(i, feriados);
-    if (dias < META_ANTICIPACION_PREAVISO) anticipacion.push({ ingreso: i, dias });
-    const k = i.tareas.contrato;
-    if (!k.cerradaEl && (k.estado === "vencida" || k.estado === "porvencer")) {
-      contrato.push({ ingreso: i, estado: k.estado, atraso: k.atraso });
-    }
-  }
-  return { faltantes, anticipacion, contrato, total: faltantes.length + anticipacion.length + contrato.length };
 }
 
 /** "teléfono, correo y talla de ropa" (en minúscula salvo "RUT", para usar dentro de una frase). */

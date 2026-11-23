@@ -47,7 +47,7 @@ function textoHoy(t: Ingreso): string {
 /** Primera letra en minúscula, para encadenar el motivo tras "Ingreso cancelado:". */
 const minusculaInicial = (s: string) => s.charAt(0).toLowerCase() + s.slice(1);
 
-function Ficha({ ingreso: t, contexto, onCerrar }: { ingreso: Ingreso; contexto: Contexto; onCerrar: () => void }) {
+function Ficha({ ingreso: t, contexto, onCerrar, extra }: { ingreso: Ingreso; contexto: Contexto; onCerrar: () => void; extra?: (t: Ingreso) => ReactNode }) {
   const persona = (id: string) => contexto.personas.find((p) => p.id === id)?.nombre ?? id;
   const proyecto = contexto.proyectos.find((p) => p.id === t.proyectoId)?.nombre ?? t.proyectoId;
   const grupo = contexto.grupos.find((g) => g.id === t.grupoId)?.nombre ?? t.grupoId;
@@ -84,6 +84,7 @@ function Ficha({ ingreso: t, contexto, onCerrar }: { ingreso: Ingreso; contexto:
       </Encabezado>
 
       <div className="dr-b">
+        {extra ? extra(t) : null}
         {t.estado === "cancelado" ? (
           <div className={`chip neutral ${css.cancelado}`}>
             Ingreso cancelado: {t.motivoCancelacion ? minusculaInicial(t.motivoCancelacion) : MOTIVO_CANCELACION}
@@ -133,14 +134,14 @@ function Ficha({ ingreso: t, contexto, onCerrar }: { ingreso: Ingreso; contexto:
   );
 }
 
-export function FichaTecnico(p: { ingresoId: IngresoId; onCerrar: () => void }) {
+export function FichaTecnico(p: { ingresoId: IngresoId; onCerrar: () => void; /** Bloque propio de cada vista (p. ej. datos de RRHH), arriba del recorrido. */ extra?: (t: Ingreso) => ReactNode }) {
   const uno = useIngreso(p.ingresoId);
   const lista = useIngresos();
   const contexto = useContexto();
   // Mientras llega getIngreso se usa el mismo ingreso de la lista ya cargada (sin parpadeo).
   const ingreso = uno.data ?? lista.data?.find((i) => i.id === p.ingresoId);
 
-  if (ingreso && contexto.data) return <Ficha ingreso={ingreso} contexto={contexto.data} onCerrar={p.onCerrar} />;
+  if (ingreso && contexto.data) return <Ficha ingreso={ingreso} contexto={contexto.data} onCerrar={p.onCerrar} extra={p.extra} />;
 
   const error = contexto.error ?? (uno.error && !ingreso ? uno.error : null);
   return (

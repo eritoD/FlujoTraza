@@ -80,3 +80,11 @@ tr[data-propia] td { background: color-mix(in srgb, var(--accent-soft) 40%, tran
 .motivo[aria-pressed="true"] { background: var(--accent-soft); border-color: var(--accent); color: var(--accent-ink); }
 .peligro { background: var(--crit); border-color: var(--crit); color: var(--on-crit); font-weight: 600; }
 .peligro:hover { background: var(--crit-ink); border-color: var(--crit-ink); color: var(--on-crit); }
+
+/* ---------- bloque de RRHH en el detalle lateral ---------- */
+.lateralChips { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 12px; }
+.lateralDatos { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px 16px; margin: 0 0 14px; }
+.lateralDatos div { min-width: 0; }
+.lateralDatos dt { font-size: var(--t-xs); text-transform: uppercase; letter-spacing: .05em; color: var(--muted); font-weight: 600; }
+.lateralDatos dd { margin: 2px 0 0; font-size: 13.5px; overflow-wrap: anywhere; }
+@media (max-width: 520px) { .lateralDatos { grid-template-columns: minmax(0, 1fr); } }

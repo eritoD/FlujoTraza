@@ -1,8 +1,7 @@
 /**
  * /rrhh/pipeline — Órdenes de ingreso por etapa (paquete R).
- * Contadores por etapa (filtran), alertas que requieren acción de RRHH y tablero con las etapas previas al
- * Día D; las órdenes ingresadas y canceladas quedan en una lista compacta plegable.
- * Parámetros de la URL: proyecto, grupo, q, etapa.
+ * Contadores por etapa (filtran) y tablero con las etapas previas al Día D (cada tarjeta lleva sus alertas); las órdenes ingresadas y canceladas quedan en una lista compacta plegable.
+ * Parámetros de la URL: proyecto, grupo, q, etapa, tecnico (detalle lateral).
  */
 import { useMemo, useState } from "react";
 import { Link } from "react-router-dom";
@@ -15,8 +14,7 @@ import { useContexto, useIngresos } from "@/services/queries";
 import { FiltrosRrhh } from "./comun/FiltrosRrhh";
 import { useFiltrosRrhh } from "./comun/useFiltrosRrhh";
 import comun from "./comun/comun.module.css";
-import { agruparPorEtapa, alertasRrhh, ETAPAS_ACTIVAS, filtrarOrdenes } from "./logica";
-import { AlertasPipeline } from "./pipeline/AlertasPipeline";
+import { agruparPorEtapa, ETAPAS_ACTIVAS, filtrarOrdenes } from "./logica";
 import { ColumnaEtapa } from "./pipeline/ColumnaEtapa";
 import { ListaCerradas } from "./pipeline/ListaCerradas";
 import css from "./pipeline/pipeline.module.css";
@@ -33,7 +31,6 @@ export default function PipelinePage() {
     [ingresos.data, filtros.proyectoId, filtros.grupoId, filtros.q],
   );
   const porEtapa = useMemo(() => agruparPorEtapa(filtrados), [filtrados]);
-  const alertas = useMemo(() => alertasRrhh(filtrados, ctx?.feriados), [filtrados, ctx]);
 
   if (!ctx || !ingresos.data) {
     return (
@@ -106,8 +103,6 @@ export default function PipelinePage() {
           })}
         </ol>
       </nav>
-
-      <AlertasPipeline alertas={alertas} contexto={ctx} />
 
       <div className={css.resultado} aria-live="polite">
         {hay

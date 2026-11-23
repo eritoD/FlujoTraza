@@ -6,7 +6,8 @@ import { ETAPAS_RRHH } from "@/domain/constantes";
 import { fmt } from "@/domain/fechas";
 import { camposFaltantes } from "@/domain/rrhh";
 import type { Contexto, EtapaRrhh, Ingreso } from "@/domain/types";
-import { nombreGrupo, nombreProyecto, rutaFicha } from "../comun/apoyo";
+import { nombreGrupo, nombreProyecto } from "../comun/apoyo";
+import { useFiltrosRrhh } from "../comun/useFiltrosRrhh";
 import { textoCampos } from "../logica";
 import css from "./pipeline.module.css";
 
@@ -20,6 +21,7 @@ interface Props {
 }
 
 export function ListaCerradas({ etapa, ingresos, contexto: ctx, abierta, onAlternar }: Props) {
+  const { hrefTecnico } = useFiltrosRrhh();
   const def = ETAPAS_RRHH.find((e) => e.id === etapa)!;
   const idLista = `lista-${etapa}`;
   const titulo = (
@@ -62,7 +64,7 @@ export function ListaCerradas({ etapa, ingresos, contexto: ctx, abierta, onAlter
                   return (
                     <tr key={i.id}>
                       <td>
-                        <Link to={rutaFicha(i.id)} className="strong">
+                        <Link to={hrefTecnico(i.id)} className="strong">
                           {i.tecnico.nombre}
                         </Link>
                         <div className="sub">{i.tecnico.cargo}</div>

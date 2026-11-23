@@ -2,13 +2,11 @@
  * Lógica pura de la vista de RRHH sobre los datos del mock (corte 12 nov 2026).
  */
 import { describe, expect, it } from "vitest";
-import { META_ANTICIPACION_PREAVISO } from "@/domain/constantes";
-import { anticipacionPreaviso, camposFaltantes, etapaRrhh, plazosDesdeDiaD, validarNuevoIngreso } from "@/domain/rrhh";
+import { plazosDesdeDiaD, validarNuevoIngreso } from "@/domain/rrhh";
 import type { Ingreso } from "@/domain/types";
 import { crearStore } from "@/services/mock/store";
 import {
   agruparPorEtapa,
-  alertasRrhh,
   aNuevoIngreso,
   anticipacionPrevista,
   cambiosFicha,
@@ -58,7 +56,7 @@ describe("filtros del pipeline", () => {
   });
 });
 
-describe("etapas y alertas", () => {
+describe("etapas", () => {
   it("agrupa todas las órdenes en sus etapas (4 · 5 · 0 · 27 · 1 en el mock)", () => {
     const g = agruparPorEtapa(todos);
     expect(g.preaviso).toHaveLength(4);
@@ -70,20 +68,6 @@ describe("etapas y alertas", () => {
     // activas por Día D ascendente; ingresadas, la más reciente primero
     expect(g.contrato.map((i) => i.diaD)).toEqual([...g.contrato.map((i) => i.diaD)].sort());
     expect(g.ingresado[0].diaD >= g.ingresado[g.ingresado.length - 1].diaD).toBe(true);
-  });
-
-  it("alerta fichas incompletas, poca anticipación solo antes del Día D y nada de cancelados", () => {
-    const a = alertasRrhh(todos, ctx.feriados);
-    const esperadas = todos.filter((i) => !i.cancelado && camposFaltantes(i.tecnico).length).map((i) => i.id).sort();
-    expect(a.faltantes).toHaveLength(4); // las 4 fichas incompletas del mock
-    expect(a.faltantes.map((x) => x.ingreso.id).sort()).toEqual(esperadas);
-    for (const x of a.anticipacion) {
-      expect(x.dias).toBeLessThan(META_ANTICIPACION_PREAVISO);
-      expect(["preocupacional", "preaviso", "contrato", "listo_dia_d"]).toContain(etapaRrhh(x.ingreso));
-      expect(x.dias).toBe(anticipacionPreaviso(x.ingreso, ctx.feriados));
-    }
-    expect([...a.faltantes, ...a.anticipacion, ...a.contrato].some((x) => x.ingreso.cancelado)).toBe(false);
-    expect(a.total).toBe(a.faltantes.length + a.anticipacion.length + a.contrato.length);
   });
 
   it("textoCampos arma una frase en minúscula y conserva RUT", () => {

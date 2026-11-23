@@ -4,7 +4,7 @@
  * modo "lectura" (jefatura, /jefatura/solicitudes/:id): mismas secciones sin botones.
  */
 import { useMemo, useState } from "react";
-import { Link, useParams } from "react-router-dom";
+import { Link, useLocation, useParams, useSearchParams } from "react-router-dom";
 import { useSesion } from "@/app/SesionContext";
 import { EstadoCarga } from "@/components/EstadoCarga";
 import { Panel } from "@/components/Panel";
@@ -42,6 +42,11 @@ function listaNombres(nombres: string[]): string {
 
 export default function SolicitudPage(p: { modo: "gestion" | "lectura" }) {
   const { id } = useParams();
+  const [params] = useSearchParams();
+  const location = useLocation();
+  const retorno = location.state?.volverBodega;
+  const volverBodega = typeof retorno === "string" && /^\/logistica\/bandeja(?:\?|$)/.test(retorno) ? retorno : "/logistica/bandeja";
+  const tecnicoElegido = params.get("tecnico");
   const lectura = p.modo === "lectura";
   const { sesion } = useSesion();
   const contexto = useContexto();
@@ -73,8 +78,8 @@ export default function SolicitudPage(p: { modo: "gestion" | "lectura" }) {
       Volver al resumen
     </Link>
   ) : (
-    <Link to="/logistica/bandeja" className={css.volver}>
-      Volver a la bandeja
+    <Link to={volverBodega} className={css.volver}>
+      Volver al centro de atención
     </Link>
   );
 
@@ -107,7 +112,7 @@ export default function SolicitudPage(p: { modo: "gestion" | "lectura" }) {
 
   const editable = !lectura && (d.estado === "tomada" || d.estado === "en_preparacion" || d.estado === "lista");
   const puedeEntregar = !lectura && d.accionesDisponibles.includes("entregar");
-  const vista: Vista = vistaElegida ?? (d.estado === "lista" || d.estado === "entregada" || d.tipo === "suite" ? "tecnicos" : "items");
+  const vista: Vista = vistaElegida ?? (tecnicoElegido ? "tecnicos" : d.estado === "lista" || d.estado === "entregada" || d.tipo === "suite" ? "tecnicos" : "items");
   const sid = d.id;
 
   /* ---------- Acciones ---------- */
@@ -228,6 +233,7 @@ export default function SolicitudPage(p: { modo: "gestion" | "lectura" }) {
           ) : (
             <LineasPorTecnico
               s={d}
+              tecnicoElegido={tecnicoElegido}
               contexto={ctx}
               editable={editable}
               puedeEntregar={puedeEntregar}

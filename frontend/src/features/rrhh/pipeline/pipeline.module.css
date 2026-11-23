@@ -23,29 +23,6 @@
   .etapaN { font-size: 18px; }
 }
 
-/* ---------- alertas ---------- */
-.alertasGrid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0; padding: 14px 0 0; }
-.alertaGrupo { padding: 4px 20px 18px; border-left: 1px solid var(--line); min-width: 0; }
-.alertaGrupo:first-child { border-left: 0; }
-.alertaGrupo h3 { margin: 0; font-size: 13.5px; font-weight: 600; display: flex; align-items: center; gap: 8px; }
-.alertaGrupo h3::before { content: ""; width: 8px; height: 8px; border-radius: 50%; background: var(--muted); flex: none; }
-.alertaGrupo[data-nivel="crit"] h3::before { background: var(--crit); }
-.alertaGrupo[data-nivel="warn"] h3::before { background: var(--warn); }
-.alertaGrupo[data-nivel="ok"] h3::before { background: var(--good); }
-.alertaGrupo[data-nivel="crit"] .contador { background: var(--crit-soft); color: var(--crit-ink); }
-.alertaGrupo[data-nivel="warn"] .contador { background: var(--warn-soft); color: var(--warn-ink); }
-.alertaGrupo > :global(.sub) { margin: 4px 0 10px; line-height: 1.4; }
-.alertaGrupo ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
-.alertaGrupo li { display: grid; gap: 1px; }
-.alertaGrupo li a { font-weight: 600; text-decoration: none; }
-.alertaGrupo li a:hover { text-decoration: underline; }
-.sinAlertas { margin: 0; font-size: 13px; color: var(--good-ink); font-weight: 500; }
-@media (max-width: 900px) {
-  .alertasGrid { grid-template-columns: minmax(0, 1fr); padding-top: 8px; }
-  .alertaGrupo { border-left: 0; border-top: 1px solid var(--line); padding: 14px 16px 16px; }
-  .alertaGrupo:first-child { border-top: 0; }
-}
-
 .resultado { color: var(--muted); font-size: 13px; margin-bottom: -8px; }
 
 /* ---------- tablero ---------- */

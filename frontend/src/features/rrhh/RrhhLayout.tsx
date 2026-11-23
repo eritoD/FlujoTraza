@@ -6,10 +6,17 @@
 import { Suspense } from "react";
 import { Link, Outlet, useLocation } from "react-router-dom";
 import { Pestanas } from "@/app/AppShell";
+import { Drawer } from "@/components/Drawer";
 import { EstadoCarga } from "@/components/EstadoCarga";
+import { useContexto } from "@/services/queries";
+import { FichaTecnico } from "../jefatura/ficha/FichaTecnico";
+import { useFiltrosRrhh } from "./comun/useFiltrosRrhh";
+import { DatosRrhhLateral } from "./persona/DatosRrhhLateral";
 
 export default function RrhhLayout() {
   const { pathname, search } = useLocation();
+  const { tecnicoId, cerrarTecnico } = useFiltrosRrhh();
+  const contexto = useContexto().data;
   const p = new URLSearchParams(search);
   const filtros = new URLSearchParams();
   for (const k of ["proyecto", "grupo"]) {
@@ -40,6 +47,16 @@ export default function RrhhLayout() {
           <Outlet />
         </Suspense>
       </main>
+
+      {tecnicoId ? (
+        <Drawer etiqueta="Detalle del técnico" onCerrar={cerrarTecnico}>
+          <FichaTecnico
+            ingresoId={tecnicoId}
+            onCerrar={cerrarTecnico}
+            extra={(t) => (contexto ? <DatosRrhhLateral ingreso={t} contexto={contexto} /> : null)}
+          />
+        </Drawer>
+      ) : null}
     </>
   );
 }

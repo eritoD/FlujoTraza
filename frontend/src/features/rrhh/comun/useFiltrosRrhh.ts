@@ -25,6 +25,22 @@ export function useFiltrosRrhh() {
     setParams(p);
   }, [params, setParams]);
 
+  const tecnicoId = params.get("tecnico") || null;
+  /** Destino que abre el detalle lateral del técnico conservando los filtros. */
+  const hrefTecnico = useCallback(
+    (id: string) => {
+      const p = new URLSearchParams(params);
+      p.set("tecnico", id);
+      return { search: `?${p}` };
+    },
+    [params],
+  );
+  const cerrarTecnico = useCallback(() => {
+    const p = new URLSearchParams(params);
+    p.delete("tecnico");
+    setParams(p, { replace: true });
+  }, [params, setParams]);
+
   const hay = Boolean(filtros.proyectoId || filtros.grupoId || filtros.q || filtros.etapa);
-  return { filtros, setFiltro, limpiar, hay, search: params.toString() };
+  return { filtros, setFiltro, limpiar, hay, search: params.toString(), tecnicoId, hrefTecnico, cerrarTecnico };
 }

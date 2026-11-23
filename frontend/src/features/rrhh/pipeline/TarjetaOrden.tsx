@@ -6,7 +6,8 @@ import { META_ANTICIPACION_PREAVISO, TAREAS } from "@/domain/constantes";
 import { diasHabiles, fmt, fmtCorto } from "@/domain/fechas";
 import { anticipacionPreaviso, camposFaltantes, etapaRrhh } from "@/domain/rrhh";
 import type { Contexto, Ingreso, Nivel } from "@/domain/types";
-import { nombreProyecto, rutaFicha } from "../comun/apoyo";
+import { nombreProyecto } from "../comun/apoyo";
+import { useFiltrosRrhh } from "../comun/useFiltrosRrhh";
 import { textoCampos } from "../logica";
 import css from "./pipeline.module.css";
 
@@ -24,6 +25,7 @@ export function nivelAnticipacion(dias: number): Nivel {
 }
 
 export function TarjetaOrden({ ingreso: i, contexto: ctx }: { ingreso: Ingreso; contexto: Contexto }) {
+  const { hrefTecnico } = useFiltrosRrhh();
   const etapa = etapaRrhh(i);
   const faltan = camposFaltantes(i.tecnico);
   const antic = anticipacionPreaviso(i, ctx.feriados);
@@ -41,7 +43,7 @@ export function TarjetaOrden({ ingreso: i, contexto: ctx }: { ingreso: Ingreso; 
     <article className={css.tarjeta} data-alerta={faltan.length || contrato?.nivel === "crit" ? "" : undefined}>
       <div className={css.tarjetaCab}>
         <h3>
-          <Link to={rutaFicha(i.id)} className={css.estirado}>
+          <Link to={hrefTecnico(i.id)} className={css.estirado} aria-label={`Ver detalle de ${i.tecnico.nombre}`}>
             {i.tecnico.nombre}
           </Link>
         </h3>
