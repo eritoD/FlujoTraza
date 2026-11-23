@@ -9,7 +9,7 @@
  *   faltante     = max(0, necesario − enBodega)
  *   aComprar     = max(0, faltante − enCompra)
  */
-import { estaAbierta } from "./solicitudes";
+import { estaAbierta, tallaPorDefinir } from "./solicitudes";
 import type { FiltroCatastro } from "../services/api";
 import type {
   Catastro,
@@ -80,6 +80,7 @@ export function construirCatastro(
         if (i.estado === "entregado") continue;
         const item = itemPorId.get(i.itemId);
         if (!item || !item.controlaStock) continue;
+        if (tallaPorDefinir(i)) continue; // sin talla en la ficha: aún no es un SKU comprable
         if (filtro.categoria && item.categoria !== filtro.categoria) continue;
         let a = acum.get(i.skuId);
         if (!a) {

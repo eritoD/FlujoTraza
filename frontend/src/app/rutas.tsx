@@ -1,6 +1,6 @@
 /**
- * Tabla de rutas (ARQUITECTURA.md §9), con carga diferida por página.
- * Ningún paquete agrega rutas: ya están todas aquí.
+ * Tabla de rutas (ARQUITECTURA.md §9 y PLAN-V2.md), con carga diferida por página.
+ * Ningún paquete agrega rutas: ya están todas aquí (v2 agregó /rrhh/* y /capacitacion/*).
  *
  * createBrowserRouter exige que el servidor devuelva index.html para cualquier ruta.
  * Si se publica como archivos estáticos sin esa regla, cambiar a createHashRouter.
@@ -9,6 +9,8 @@ import { lazy } from "react";
 import { createBrowserRouter, Navigate, useLocation } from "react-router-dom";
 import JefaturaLayout from "@/features/jefatura/JefaturaLayout";
 import LogisticaLayout from "@/features/logistica/LogisticaLayout";
+import RrhhLayout from "@/features/rrhh/RrhhLayout";
+import CapacitacionLayout from "@/features/capacitacion/CapacitacionLayout";
 import { AppShell } from "./AppShell";
 import NoEncontrado from "./NoEncontrado";
 import { portadaDe, useSesion } from "./SesionContext";
@@ -19,6 +21,14 @@ const GruposPage = lazy(() => import("@/features/jefatura/grupos/GruposPage"));
 const BandejaPage = lazy(() => import("@/features/logistica/bandeja/BandejaPage"));
 const SolicitudPage = lazy(() => import("@/features/logistica/solicitud/SolicitudPage"));
 const CatastroPage = lazy(() => import("@/features/logistica/catastro/CatastroPage"));
+const PipelinePage = lazy(() => import("@/features/rrhh/PipelinePage"));
+const NuevoIngresoPage = lazy(() => import("@/features/rrhh/NuevoIngresoPage"));
+const PersonaPage = lazy(() => import("@/features/rrhh/PersonaPage"));
+const CumplimientoRrhhPage = lazy(() => import("@/features/rrhh/CumplimientoRrhhPage"));
+const AgendaPage = lazy(() => import("@/features/capacitacion/AgendaPage"));
+const SesionPage = lazy(() => import("@/features/capacitacion/SesionPage"));
+const BloqueosPage = lazy(() => import("@/features/capacitacion/BloqueosPage"));
+const CumplimientoCapacitacionPage = lazy(() => import("@/features/capacitacion/CumplimientoCapacitacionPage"));
 
 /** "/" → portada del rol guardado. */
 function RedirigirPortada() {
@@ -65,6 +75,28 @@ export const router = createBrowserRouter([
           { path: "bandeja", element: <BandejaPage /> },
           { path: "solicitudes/:id", element: <SolicitudPage modo="gestion" /> },
           { path: "catastro", element: <CatastroPage /> },
+        ],
+      },
+      {
+        path: "rrhh",
+        element: <RrhhLayout />,
+        children: [
+          { index: true, element: <RedirigirA ruta="/rrhh/pipeline" /> },
+          { path: "pipeline", element: <PipelinePage /> },
+          { path: "nuevo", element: <NuevoIngresoPage /> },
+          { path: "personas/:ingresoId", element: <PersonaPage /> },
+          { path: "cumplimiento", element: <CumplimientoRrhhPage /> },
+        ],
+      },
+      {
+        path: "capacitacion",
+        element: <CapacitacionLayout />,
+        children: [
+          { index: true, element: <RedirigirA ruta="/capacitacion/agenda" /> },
+          { path: "agenda", element: <AgendaPage /> },
+          { path: "sesiones/:sesionId", element: <SesionPage /> },
+          { path: "bloqueos", element: <BloqueosPage /> },
+          { path: "cumplimiento", element: <CumplimientoCapacitacionPage /> },
         ],
       },
       { path: "*", element: <NoEncontrado /> },

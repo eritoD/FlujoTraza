@@ -1,7 +1,7 @@
 /* Piezas compartidas de Logística. Solo variables de tokens.css. */
 
 .etapa { display: inline-flex; align-items: center; gap: 6px; white-space: nowrap; font-size: 13px; color: var(--fg-2); }
-.etapa::before { content: ""; flex: none; width: 8px; height: 8px; border-radius: 50%; color: var(--line-strong); background: currentColor; }
+.etapa::before { content: ""; flex: none; width: 8px; height: 8px; border-radius: 50%; color: var(--muted); background: currentColor; }
 .etapa[data-estado="tomada"]::before,
 .etapa[data-estado="en_preparacion"]::before { color: var(--accent); }
 .etapa[data-estado="lista"]::before,

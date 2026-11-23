@@ -4,21 +4,32 @@
  * Cada mutación agrega el personaId de la sesión, escribe la respuesta en ["solicitud", id] e invalida
  * ingresos, solicitudes, catastro, logistica-resumen, avisos y logistica-actividad: eso mantiene
  * sincronizadas la vista de jefatura y la de bodega.
+ *
+ * v2 (paquete B): hooks de RRHH (crear orden, ficha, cerrar tarea, cancelar) y de Capacitación (sesiones,
+ * asistencia, reprogramación). Toda mutación invalida lo derivado de todas las vistas (CLAVES_DERIVADAS);
+ * crear un ingreso además invalida el contexto, porque puede agregar un grupo.
  */
 import { useMutation, useQuery, useQueryClient, type QueryClient } from "@tanstack/react-query";
 import { useSesion } from "@/app/SesionContext";
-import type { IngresoId, SkuId, SolicitudDetalle, SolicitudId } from "@/domain/types";
+import type { Ingreso, IngresoId, SesionCurso, SesionCursoId, SkuId, SolicitudDetalle, SolicitudId } from "@/domain/types";
 import type {
   ActualizarItemsInput,
   AjustarStockInput,
   CambiarEstadoInput,
+  CambiosFicha,
+  CerrarTareaInput,
   ComentarInput,
+  CrearSesionInput,
   EntregarLineasInput,
   FiltroActividad,
   FiltroAvisos,
   FiltroCatastro,
   FiltroResumenLogistica,
+  FiltroSesiones,
   FiltroSolicitudes,
+  NuevoIngresoInput,
+  RegistrarAsistenciaInput,
+  ReprogramarCursoInput,
 } from "./api";
 import { useApi } from "./ApiProvider";
 import { modoApi } from "./crearApi";
@@ -35,7 +46,26 @@ export const claves = {
   resumenLogistica: (f: FiltroResumenLogistica = {}) => ["logistica-resumen", f] as const,
   avisos: (f: FiltroAvisos = {}) => ["avisos", f] as const,
   actividad: (f: FiltroActividad = {}) => ["logistica-actividad", f] as const,
+  /* v2 */
+  sesiones: (f: FiltroSesiones = {}) => ["sesiones", f] as const,
+  sesionCurso: (id: SesionCursoId) => ["sesion-curso", id] as const,
 };
+
+/**
+ * Prefijos de todo lo que se deriva del estado del servidor (salvo el contexto). Cualquier mutación
+ * los invalida: cerrar un contrato cambia la matriz, entregar EPP desbloquea el CAEM práctico, etc.
+ */
+export const CLAVES_DERIVADAS = [
+  "ingresos",
+  "solicitudes",
+  "solicitud",
+  "catastro",
+  "logistica-resumen",
+  "avisos",
+  "logistica-actividad",
+  "sesiones",
+  "sesion-curso",
+] as const;
 
 /** Con backend real, avisos y resumen se refrescan cada 60 s para que la jefatura se entere sin recargar. */
 const REFRESCO_AVISOS = modoApi() === "http" ? 60_000 : false;
@@ -93,13 +123,10 @@ export function useActividadLogistica(filtro: FiltroActividad = {}) {
 
 /* ---------- Mutaciones ---------- */
 
-/** Invalida todo lo que puede cambiar tras una acción de bodega. */
-export function invalidarTrasMutacion(qc: QueryClient): Promise<unknown> {
-  return Promise.all(
-    ["ingresos", "solicitudes", "solicitud", "catastro", "logistica-resumen", "avisos", "logistica-actividad"].map((k) =>
-      qc.invalidateQueries({ queryKey: [k] }),
-    ),
-  );
+/** Invalida todo lo que puede cambiar tras una mutación (de cualquier vista). */
+export function invalidarTrasMutacion(qc: QueryClient, conContexto = false): Promise<unknown> {
+  const claves: string[] = [...CLAVES_DERIVADAS, ...(conContexto ? ["contexto"] : [])];
+  return Promise.all(claves.map((k) => qc.invalidateQueries({ queryKey: [k] })));
 }
 
 /** Mutación sobre una solicitud: agrega personaId, guarda el detalle devuelto e invalida. */
@@ -167,3 +194,91 @@ export function useAjustarStock() {
     onSuccess: () => invalidarTrasMutacion(qc),
   });
 }
+
+/* ---------- v2: lecturas de Capacitación ---------- */
+
+export function useSesiones(filtro: FiltroSesiones = {}) {
+  const api = useApi();
+  return useQuery({ queryKey: claves.sesiones(filtro), queryFn: () => api.listSesiones(filtro) });
+}
+
+/** Una sesión de curso (no confundir con useSesion de app/SesionContext, que es la sesión del usuario). */
+export function useSesionCurso(id: SesionCursoId | null | undefined) {
+  const api = useApi();
+  return useQuery({ queryKey: claves.sesionCurso(id ?? ""), queryFn: () => api.getSesion(id as SesionCursoId), enabled: Boolean(id) });
+}
+
+/* ---------- v2: mutaciones de RRHH ---------- */
+
+/** Mutación que devuelve un ingreso: agrega personaId, guarda ["ingresos", id] e invalida lo derivado. */
+function useMutacionIngreso<V>(fn: (vars: V, personaId: string) => Promise<Ingreso>, conContexto = false) {
+  const qc = useQueryClient();
+  const { sesion } = useSesion();
+  return useMutation({
+    mutationFn: (vars: V) => fn(vars, sesion.personaId),
+    onSuccess: (ingreso) => {
+      qc.setQueryData(claves.ingreso(ingreso.id), ingreso);
+      return invalidarTrasMutacion(qc, conContexto);
+    },
+  });
+}
+
+/** Crea la orden de ingreso. Devuelve el Ingreso creado (para navegar a /rrhh/personas/:id). */
+export function useCrearIngreso() {
+  const api = useApi();
+  return useMutacionIngreso<NuevoIngresoInput>((input, personaId) => api.crearIngreso({ ...input, personaId }), true);
+}
+
+export function useActualizarTecnico() {
+  const api = useApi();
+  return useMutacionIngreso<{ ingresoId: IngresoId; cambios: CambiosFicha }>(({ ingresoId, cambios }, personaId) =>
+    api.actualizarTecnico(ingresoId, { ...cambios, personaId }),
+  );
+}
+
+export function useCerrarTarea() {
+  const api = useApi();
+  return useMutacionIngreso<SinActor<CerrarTareaInput>>((input, personaId) => api.cerrarTarea({ ...input, personaId }));
+}
+
+export function useCancelarIngreso() {
+  const api = useApi();
+  return useMutacionIngreso<{ ingresoId: IngresoId; motivo: string }>(({ ingresoId, motivo }, personaId) =>
+    api.cancelarIngreso(ingresoId, motivo, { personaId }),
+  );
+}
+
+/* ---------- v2: mutaciones de Capacitación ---------- */
+
+/** Mutación que devuelve una sesión: agrega personaId, guarda ["sesion-curso", id] e invalida lo derivado. */
+function useMutacionSesion<V>(fn: (vars: V, personaId: string) => Promise<SesionCurso>) {
+  const qc = useQueryClient();
+  const { sesion } = useSesion();
+  return useMutation({
+    mutationFn: (vars: V) => fn(vars, sesion.personaId),
+    onSuccess: (s) => {
+      qc.setQueryData(claves.sesionCurso(s.id), s);
+      return invalidarTrasMutacion(qc);
+    },
+  });
+}
+
+export function useRegistrarAsistencia() {
+  const api = useApi();
+  return useMutacionSesion<SinActor<RegistrarAsistenciaInput>>((input, personaId) => api.registrarAsistencia({ ...input, personaId }));
+}
+
+/** Devuelve la sesión destino. */
+export function useReprogramarCurso() {
+  const api = useApi();
+  return useMutacionSesion<DistributiveOmit<ReprogramarCursoInput, "personaId">>((input, personaId) =>
+    api.reprogramarCurso({ ...input, personaId } as ReprogramarCursoInput),
+  );
+}
+
+export function useCrearSesion() {
+  const api = useApi();
+  return useMutacionSesion<SinActor<CrearSesionInput>>((input, personaId) => api.crearSesion({ ...input, personaId }));
+}
+
+type DistributiveOmit<T, K extends PropertyKey> = T extends unknown ? Omit<T, K> : never;

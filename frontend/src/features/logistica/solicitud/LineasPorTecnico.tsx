@@ -66,7 +66,7 @@ export function LineasPorTecnico({ s, contexto, editable, puedeEntregar, ocupado
                   <div className="sub">{l.tecnico.cargo}</div>
                   {!suite ? (
                     <div className="sub">
-                      Calzado {l.tecnico.tallas.calzado} · Ropa {l.tecnico.tallas.ropa}
+                      Calzado {l.tecnico.tallas.calzado ?? "por definir"} · Ropa {l.tecnico.tallas.ropa ?? "por definir"}
                     </div>
                   ) : null}
                 </td>

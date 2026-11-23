@@ -6,6 +6,14 @@ import type {
   AccionSolicitud,
   Area,
   AreaId,
+  CampoFicha,
+  Cargo,
+  CursoId,
+  EstadoAsistencia,
+  EtapaRrhh,
+  ModalidadCurso,
+  Rol,
+  TallaRopa,
   EstadoIngresoDef,
   EstadoIngresoId,
   EstadoItemSolicitud,
@@ -177,3 +185,104 @@ export const ETIQUETA_ESTADO_ITEM: Record<EstadoItemSolicitud, string> = {
   faltante: "Falta stock",
   entregado: "Entregado",
 };
+
+/* ------------------------------------------------------------------ */
+/* v2: roles, RRHH y Capacitación                                      */
+/* ------------------------------------------------------------------ */
+
+/** Área cuyas personas aparecen en "Operando como" para cada rol. null = la vista no opera como persona. */
+export const AREA_DE_ROL: Record<Rol, AreaId | null> = {
+  jefatura: null,
+  rrhh: "rrhh",
+  capacitacion: "capacitacion",
+  logistica: "logistica",
+};
+
+/* ---------- RRHH ---------- */
+
+/** Cargos admitidos en una orden de ingreso (mismo orden que CARGOS del prototipo). */
+export const CARGOS_VALIDOS: Cargo[] = ["Técnico instalador", "Técnico de mantención", "Técnico fusionador"];
+
+/** Etapas de la orden de ingreso (domain/rrhh.ts), en el orden del pipeline. */
+export const ETAPAS_RRHH: { id: EtapaRrhh; nombre: string; descripcion: string }[] = [
+  { id: "preocupacional", nombre: "Preocupacional", descripcion: "Examen preocupacional sin aprobar" },
+  { id: "preaviso", nombre: "Pre-aviso", descripcion: "Pre-aviso emitido; falta firmar el contrato" },
+  { id: "contrato", nombre: "Contrato firmado", descripcion: "Las áreas preparan el ingreso" },
+  { id: "listo_dia_d", nombre: "Listo para Día D", descripcion: "Todo lo previo al Día D está cerrado" },
+  { id: "ingresado", nombre: "Ingresado", descripcion: "Ya llegó el Día D" },
+  { id: "cancelado", nombre: "Cancelado", descripcion: "El ingreso se canceló" },
+];
+
+export const ETIQUETA_ETAPA_RRHH: Record<EtapaRrhh, string> = Object.fromEntries(
+  ETAPAS_RRHH.map((e) => [e.id, e.nombre]),
+) as Record<EtapaRrhh, string>;
+
+/** Campos obligatorios de la ficha, en orden de formulario, con su etiqueta visible. */
+export const CAMPOS_FICHA: { id: CampoFicha; nombre: string }[] = [
+  { id: "rut", nombre: "RUT" },
+  { id: "telefono", nombre: "Teléfono" },
+  { id: "email", nombre: "Correo" },
+  { id: "contactoEmergencia", nombre: "Contacto de emergencia" },
+  { id: "calzado", nombre: "Talla de calzado" },
+  { id: "ropa", nombre: "Talla de ropa" },
+];
+
+export const ETIQUETA_CAMPO_FICHA: Record<CampoFicha, string> = Object.fromEntries(
+  CAMPOS_FICHA.map((c) => [c.id, c.nombre]),
+) as Record<CampoFicha, string>;
+
+/** Tallas válidas en la ficha. */
+export const TALLAS_CALZADO_FICHA = [35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 45, 46, 47];
+export const TALLAS_ROPA_FICHA: TallaRopa[] = ["S", "M", "L", "XL", "XXL"];
+
+/**
+ * Talla de un ítem de EPP cuando la ficha aún no la tiene. El ítem queda con SKU "<item>:por-definir",
+ * no entra al catastro y no se puede reservar hasta que RRHH registre la talla.
+ */
+export const TALLA_POR_DEFINIR = "por definir";
+export const SUFIJO_SKU_POR_DEFINIR = "por-definir";
+
+/** Meta de anticipación del pre-aviso respecto del Día D, en días hábiles (igual a PREAVISO_MINIMO). */
+export const META_ANTICIPACION_PREAVISO = PREAVISO_MINIMO;
+
+/* ---------- Capacitación ---------- */
+
+export interface CursoDef {
+  id: CursoId;
+  /** "Curso ACHS". */
+  nombre: string;
+  /** "ACHS". */
+  corto: string;
+  modalidad: ModalidadCurso;
+  horaInicio: string;
+  horaFin: string;
+  lugar: string;
+  cupo: number;
+}
+
+/** Los cuatro cursos de la primera semana, en orden de plazo (D+1 … D+4). Valores por defecto de una sesión nueva. */
+export const CURSOS: CursoDef[] = [
+  { id: "achs", nombre: "Curso ACHS", corto: "ACHS", modalidad: "presencial", horaInicio: "09:00", horaFin: "13:00", lugar: "ACHS · Sede Santiago Centro", cupo: 15 },
+  { id: "caemOn", nombre: "CAEM online", corto: "CAEM on.", modalidad: "online", horaInicio: "09:00", horaFin: "12:00", lugar: "Plataforma CAEM (en línea)", cupo: 30 },
+  { id: "facil", nombre: "Inducción Fácil", corto: "Fácil", modalidad: "presencial", horaInicio: "14:00", horaFin: "18:00", lugar: "Sala de capacitación · Casa matriz", cupo: 12 },
+  { id: "caemPr", nombre: "CAEM práctico", corto: "CAEM pr.", modalidad: "presencial", horaInicio: "09:00", horaFin: "17:00", lugar: "Patio de prácticas · Bodega central", cupo: 12 },
+];
+
+export const CURSO_POR_ID: Record<CursoId, CursoDef> = Object.fromEntries(CURSOS.map((c) => [c.id, c])) as Record<
+  CursoId,
+  CursoDef
+>;
+
+export const CURSO_IDS: CursoId[] = CURSOS.map((c) => c.id);
+
+export const ETIQUETA_ESTADO_ASISTENCIA: Record<EstadoAsistencia, string> = {
+  inscrito: "Inscrito",
+  asistio: "Asistió",
+  aprobado: "Aprobado",
+  reprobado: "Reprobado",
+  ausente: "Ausente",
+  reprogramado: "Reprogramado",
+};
+
+/** Estados de asistencia "vigentes": a lo más uno por técnico y curso. */
+export const ESTADOS_ASISTENCIA_VIGENTES: EstadoAsistencia[] = ["inscrito", "asistio", "aprobado"];

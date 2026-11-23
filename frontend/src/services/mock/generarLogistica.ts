@@ -7,7 +7,7 @@
  */
 import { TAREA_POR_ID, TIPOS_SOLICITUD, TIPO_SOLICITUD } from "@/domain/constantes";
 import { diasHabiles, maxFecha, minFecha, sumarHabiles } from "@/domain/fechas";
-import type { IngresoHechos } from "@/domain/reglasIngreso";
+import { completarTecnico, type IngresoHechos } from "@/domain/reglasIngreso";
 import {
   bloqueoLinea,
   estaAbierta,
@@ -185,7 +185,7 @@ export function generarSolicitudes(
         id: lineaId,
         solicitudId: folio,
         ingresoId: ing.id,
-        tecnico: { ...ing.tecnico, tallas: { ...ing.tecnico.tallas } },
+        tecnico: completarTecnico(ing.tecnico, ing.preAviso),
         tareaDefId,
         items,
         entregadaEl: entregada ? tarea.cerradaEl : null,

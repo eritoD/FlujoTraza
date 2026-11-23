@@ -24,11 +24,15 @@ export const HOY_MOCK: ISODate = "2026-11-12";
 
 export const PERSONAS: Persona[] = [
   { id: "daniela-rojas", nombre: "Daniela Rojas", areaId: "rrhh" },
+  { id: "constanza-pino", nombre: "Constanza Pino", areaId: "rrhh" },
+  { id: "gabriel-ortiz", nombre: "Gabriel Ortiz", areaId: "rrhh" },
   { id: "jefatura-proyecto", nombre: "Jefatura de proyecto", areaId: "proyectos", generica: true },
   { id: "carolina-mendez", nombre: "Carolina Méndez", areaId: "proyectos" },
   { id: "rodrigo-salazar", nombre: "Rodrigo Salazar", areaId: "proyectos" },
   { id: "patricia-olguin", nombre: "Patricia Olguín", areaId: "proyectos" },
   { id: "marcela-fuentes", nombre: "Marcela Fuentes", areaId: "capacitacion" },
+  { id: "tomas-aguilera", nombre: "Tomás Aguilera", areaId: "capacitacion" },
+  { id: "javiera-nunez", nombre: "Javiera Núñez", areaId: "capacitacion" },
   { id: "jorge-munoz", nombre: "Jorge Muñoz", areaId: "logistica" },
   { id: "camila-vera", nombre: "Camila Vera", areaId: "logistica" },
   { id: "felipe-contreras", nombre: "Felipe Contreras", areaId: "ti" },
@@ -36,6 +40,10 @@ export const PERSONAS: Persona[] = [
   { id: "andres-pizarro", nombre: "Andrés Pizarro", areaId: "flota" },
   { id: "paula-herrera", nombre: "Paula Herrera", areaId: "acreditacion" },
 ];
+
+/** Relator interno de Inducción Fácil y CAEM práctico; encargados (persona a cargo) que se turnan por grupo. */
+export const RELATOR_MOCK: PersonaId = "tomas-aguilera";
+export const ENCARGADOS_MOCK: PersonaId[] = ["marcela-fuentes", "javiera-nunez"];
 
 /* ---------- Proyectos (mismo orden que PROJECTS del prototipo: afecta al azar) ---------- */
 
@@ -173,4 +181,23 @@ export const DOTACIONES: PlantillaDotacion[] = [
   },
   { id: "herr-ftth", tipo: "herramientas", cargo: null, proyectoId: "ftth-norte", items: [{ itemId: "localizador-visual", cantidad: 1 }] },
   { id: "suite-base", tipo: "suite", cargo: null, proyectoId: null, items: [{ itemId: "cuenta-suite", cantidad: 1 }] },
+];
+
+/* ---------- Ficha del técnico (ejemplo, semilla 20261114) ---------- */
+
+export const COMUNAS = [
+  "Santiago", "Maipú", "Puente Alto", "La Florida", "Quilicura", "Pudahuel",
+  "San Bernardo", "Ñuñoa", "Recoleta", "Estación Central", "Independencia", "Renca",
+];
+
+export const CALLES = [
+  "Av. Pajaritos", "Los Aromos", "Gran Avenida", "Av. Vicuña Mackenna", "Las Rosas", "San Pablo",
+  "Av. La Florida", "Los Carrera", "Santa Rosa", "Av. Matta", "Lo Errázuriz", "Av. Independencia",
+];
+
+/** Contacto de emergencia de ejemplo: nombre y parentesco (concordantes). */
+export const CONTACTOS: [string, string][] = [
+  ["María", "madre"], ["Carmen", "madre"], ["Rosa", "madre"], ["Patricia", "pareja"], ["Claudia", "pareja"],
+  ["Ana", "hermana"], ["Verónica", "hermana"], ["Juan", "padre"], ["Luis", "padre"], ["Jorge", "hermano"],
+  ["Pedro", "hermano"], ["Sandra", "pareja"],
 ];

@@ -1,19 +1,20 @@
-/* Base: reset mínimo, body, utilidades y foco visible (tema oscuro, DISENO-VISUAL.md). */
+/* Base: reset mínimo, body, utilidades y foco visible (temas claro/oscuro, DISENO-VISUAL.md rev. 3). */
 * { box-sizing: border-box; }
-html { scrollbar-color: var(--line-strong) transparent; }
-body { background: radial-gradient(900px 500px at 0% 0%, var(--fondo-halo), transparent 60%), var(--bg); background-attachment: fixed; color: var(--fg); font-family: var(--font); font-size: 14px; line-height: 1.45; }
+html { scrollbar-color: var(--line-strong) transparent; -webkit-text-size-adjust: 100%; }
+body { background: var(--bg); color: var(--fg); font-family: var(--font); font-size: var(--t-md); line-height: 1.5; -webkit-font-smoothing: antialiased; -moz-osx-font-smoothing: grayscale; text-rendering: optimizeLegibility; }
 body::before { content: ""; position: fixed; inset: 0 0 auto; height: env(safe-area-inset-top, 0px); z-index: 30; background: var(--surface-lateral); }
 button, select, input, textarea { font: inherit; color: inherit; }
+::selection { background: var(--accent-soft); color: var(--fg); }
 .num { font-variant-numeric: tabular-nums; }
 .mono { font-family: var(--mono); font-size: 12.5px; }
-.wrap { max-width: 1400px; margin: 0 auto; padding-left: max(24px, env(safe-area-inset-left, 0px)); padding-right: max(24px, env(safe-area-inset-right, 0px)); }
+.wrap { max-width: 1400px; margin: 0 auto; padding-left: max(28px, env(safe-area-inset-left, 0px)); padding-right: max(28px, env(safe-area-inset-right, 0px)); }
 @media (max-width: 560px) {
   .wrap { padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); }
 }
 
 html, body { margin: 0; }
-main { padding-block: 8px 48px; }
+main { padding-block: 8px 56px; }
 
 /* foco visible */
 button:focus-visible, select:focus-visible, input:focus-visible, textarea:focus-visible, tr[tabindex]:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
-a:focus-visible, [tabindex]:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+a:focus-visible, [tabindex]:focus-visible, summary:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }

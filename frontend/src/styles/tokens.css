@@ -1,91 +1,178 @@
-/* Tokens del tema oscuro "CRM Dashboard" — paleta formal (DISENO-VISUAL.md §1). Tema oscuro forzado.
-   Los nombres se conservan; solo cambian valores. Varios nombres heredados (--c-rosa, --grad-rosa,
-   --c-cian, --c-magenta…) ya no describen su tono: se re-valoraron a azules/petróleo sobrios (ver §1.2).
-   Único lugar con colores literales. */
+/* Tokens de Traza Ingresos — tema claro (por defecto) y oscuro con los MISMOS nombres
+   (DISENO-VISUAL.md, "Revisión 3: tema claro y oscuro"). Único lugar con colores literales.
+
+   - Claro: :root (valor por defecto).
+   - Oscuro: @media (prefers-color-scheme: dark) sobre :root:not([data-theme="light"]), y forzado con
+     :root[data-theme="dark"] (lo aplica <TemaProvider> de src/app/tema.tsx).
+   El bloque oscuro se escribe una vez como lista de propiedades y se repite igual en ambos selectores.
+
+   Tokens semánticos recomendados para código nuevo: --bg, --surface, --surface-2, --surface-3,
+   --line, --line-strong, --fg, --fg-2, --muted, --accent, --accent-ink, --accent-soft, --btn-primario,
+   --on-accent, --teal*, --good* / --warn* / --crit*, --on-crit, --st1…--st6 + --on-st1…, --graf-*,
+   --inverso-*, --sombra-*. Los nombres heredados (--c-rosa, --grad-*, --brillo-*…) se conservan como
+   alias planos para no romper nada; no usarlos en código nuevo. */
+
 :root {
+  color-scheme: light;
+
+  /* ---------- superficies y texto ---------- */
+  --bg: #F6F7F9;              /* fondo de página */
+  --surface: #FFFFFF;         /* tarjetas, paneles, cabeceras de tabla */
+  --surface-2: #F2F4F7;       /* hover de fila, pistas, filas de grupo, inputs */
+  --surface-3: #E8EBF0;       /* hover sobre surface-2, control segmentado */
+  --surface-lateral: #FFFFFF; /* barra lateral */
+  --fg: #14161B;
+  --fg-2: #434955;
+  --muted: #5F6672;
+  --line: #E4E7EC;            /* grilla y separadores */
+  --line-strong: #CDD2DA;     /* bordes de inputs y botones */
+
+  /* ---------- marca: índigo + secundario teal ---------- */
+  --accent: #4F46E5;
+  --accent-ink: #4338CA;      /* enlaces y texto de acento */
+  --accent-soft: #EEF0FD;     /* fondo de selección / ítem activo */
+  --btn-primario: #4F46E5;
+  --btn-primario-hover: #4338CA;
+  --on-accent: #FFFFFF;       /* texto sobre --btn-primario / --accent */
+  --focus: #4F46E5;           /* contorno de foco */
+  --teal: #108D83;
+  --teal-ink: #0D6E66;
+  --teal-soft: #E6F4F2;
+
+  /* ---------- semáforo: relleno / tinta / fondo suave ---------- */
+  --good: #238D58; --good-ink: #17693F; --good-soft: #E7F5EC;
+  --warn: #BE7C0A; --warn-ink: #8A4B05; --warn-soft: #FDF2DF;
+  --crit: #D1322C; --crit-ink: #B02822; --crit-soft: #FDECEB;
+  --on-crit: #FFFFFF;         /* texto sobre --crit (.mk.vencida) */
+
+  /* ---------- rampa ordinal de estados del ingreso (acero → índigo profundo) ----------
+     Todas ≥ 3:1 sobre --surface; --on-stN es el texto de cada segmento (≥ 4.5:1). */
+  --st1: #7E93B1; --st2: #6682D3; --st3: #6068E3; --st4: #514AE5; --st5: #402DD7; --st6: #3C2499;
+  --st-x: #8C9099;
+  --on-st1: #14161B; --on-st2: #14161B; --on-st3: #FFFFFF; --on-st4: #FFFFFF; --on-st5: #FFFFFF; --on-st6: #FFFFFF;
+  --on-st-x: #14161B;
+
+  /* ---------- gráficos ---------- */
+  --graf-1: #4F46E5;          /* serie principal (sólida) */
+  --graf-2: #108D83;          /* serie secundaria (punteada) */
+  --graf-3: #6682D3;
+  --graf-4: #7E93B1;
+  --graf-grid: #E4E7EC;
+  --graf-area: .16;           /* opacidad del área bajo la serie principal */
+  --graf-area-2: .10;
+
+  /* ---------- superficies invertidas (tooltip, toast) ---------- */
+  --inverso-bg: #1F2228;
+  --inverso-fg: #F4F5F7;
+
+  /* ---------- sombras y velo ---------- */
+  --sombra-panel: 0 1px 2px rgba(16, 24, 40, .05), 0 1px 3px rgba(16, 24, 40, .04);
+  --sombra-hover: 0 2px 4px rgba(16, 24, 40, .06), 0 4px 12px rgba(16, 24, 40, .06);
+  --sombra-flotante: 0 12px 32px rgba(16, 24, 40, .16), 0 2px 6px rgba(16, 24, 40, .08);
+  --scrim: rgba(15, 18, 25, .40);
+
+  /* ---------- alias heredados (valores planos) ---------- */
+  --c-azul: #4F46E5;
+  --c-celeste: #6682D3;
+  --c-morado: #4F46E5;
+  --c-rosa: #108D83;          /* secundario teal */
+  --c-cian: #108D83;
+  --c-magenta: #4F46E5;
+  --c-violeta: #4338CA;
+  --grad-rosa-a: #4F46E5; --grad-rosa-b: #4F46E5;
+  --grad-cian-a: #0D6E66; --grad-cian-b: #0D6E66;
+  --on-grad: #FFFFFF;
+  --on-neon: #14161B;
+  --banda-activa: #EEF0FD;
+  --velo-claro: transparent;
+  --fondo-halo: transparent;
+  --brillo-cian: 0 0 0 transparent;
+  --brillo-rosa: 0 0 0 transparent;
+}
+
+/* Oscuro por preferencia del sistema (salvo que se fuerce claro). Mantener idéntico al bloque siguiente. */
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    color-scheme: dark;
+    --bg: #111214; --surface: #1A1B1E; --surface-2: #222327; --surface-3: #2B2C31; --surface-lateral: #151618;
+    --fg: #ECEDEF; --fg-2: #B5B9C1; --muted: #8E939C; --line: #2A2C31; --line-strong: #3D4047;
+    --accent: #818CF8; --accent-ink: #A5B0FB; --accent-soft: #25274A;
+    --btn-primario: #5B54E6; --btn-primario-hover: #6862EC; --on-accent: #FFFFFF; --focus: #A5B0FB;
+    --teal: #2EB8AD; --teal-ink: #5ED0C6; --teal-soft: #15292A;
+    --good: #36BC79; --good-ink: #6DD39E; --good-soft: #14271D;
+    --warn: #E09A2E; --warn-ink: #EBB860; --warn-soft: #2D2415;
+    --crit: #EA6F69; --crit-ink: #F2918C; --crit-soft: #351B1C; --on-crit: #111214;
+    --st1: #C4CFDF; --st2: #9FB1E9; --st3: #8D94EF; --st4: #827DF1; --st5: #7B6EEA; --st6: #6851DA;
+    --st-x: #7D818A;
+    --on-st1: #111214; --on-st2: #111214; --on-st3: #111214; --on-st4: #111214; --on-st5: #111214; --on-st6: #FFFFFF;
+    --on-st-x: #111214;
+    --graf-1: #8E89F5; --graf-2: #2EB8AD; --graf-3: #9FB1E9; --graf-4: #C4CFDF; --graf-grid: #2A2C31;
+    --graf-area: .22; --graf-area-2: .12;
+    --inverso-bg: #ECEDEF; --inverso-fg: #17181B;
+    --sombra-panel: 0 1px 2px rgba(0, 0, 0, .30);
+    --sombra-hover: 0 2px 4px rgba(0, 0, 0, .35), 0 6px 14px rgba(0, 0, 0, .25);
+    --sombra-flotante: 0 12px 32px rgba(0, 0, 0, .55), 0 0 0 1px rgba(255, 255, 255, .04);
+    --scrim: rgba(0, 0, 0, .60);
+    --c-azul: #818CF8; --c-celeste: #9FB1E9; --c-morado: #818CF8; --c-rosa: #2EB8AD; --c-cian: #2EB8AD;
+    --c-magenta: #818CF8; --c-violeta: #6851DA;
+    --grad-rosa-a: #5B54E6; --grad-rosa-b: #5B54E6; --grad-cian-a: #136D65; --grad-cian-b: #136D65;
+    --on-grad: #FFFFFF; --on-neon: #111214; --banda-activa: #25274A;
+  }
+}
+
+:root[data-theme="dark"] {
   color-scheme: dark;
+  --bg: #111214; --surface: #1A1B1E; --surface-2: #222327; --surface-3: #2B2C31; --surface-lateral: #151618;
+  --fg: #ECEDEF; --fg-2: #B5B9C1; --muted: #8E939C; --line: #2A2C31; --line-strong: #3D4047;
+  --accent: #818CF8; --accent-ink: #A5B0FB; --accent-soft: #25274A;
+  --btn-primario: #5B54E6; --btn-primario-hover: #6862EC; --on-accent: #FFFFFF; --focus: #A5B0FB;
+  --teal: #2EB8AD; --teal-ink: #5ED0C6; --teal-soft: #15292A;
+  --good: #36BC79; --good-ink: #6DD39E; --good-soft: #14271D;
+  --warn: #E09A2E; --warn-ink: #EBB860; --warn-soft: #2D2415;
+  --crit: #EA6F69; --crit-ink: #F2918C; --crit-soft: #351B1C; --on-crit: #111214;
+  --st1: #C4CFDF; --st2: #9FB1E9; --st3: #8D94EF; --st4: #827DF1; --st5: #7B6EEA; --st6: #6851DA;
+  --st-x: #7D818A;
+  --on-st1: #111214; --on-st2: #111214; --on-st3: #111214; --on-st4: #111214; --on-st5: #111214; --on-st6: #FFFFFF;
+  --on-st-x: #111214;
+  --graf-1: #8E89F5; --graf-2: #2EB8AD; --graf-3: #9FB1E9; --graf-4: #C4CFDF; --graf-grid: #2A2C31;
+  --graf-area: .22; --graf-area-2: .12;
+  --inverso-bg: #ECEDEF; --inverso-fg: #17181B;
+  --sombra-panel: 0 1px 2px rgba(0, 0, 0, .30);
+  --sombra-hover: 0 2px 4px rgba(0, 0, 0, .35), 0 6px 14px rgba(0, 0, 0, .25);
+  --sombra-flotante: 0 12px 32px rgba(0, 0, 0, .55), 0 0 0 1px rgba(255, 255, 255, .04);
+  --scrim: rgba(0, 0, 0, .60);
+  --c-azul: #818CF8; --c-celeste: #9FB1E9; --c-morado: #818CF8; --c-rosa: #2EB8AD; --c-cian: #2EB8AD;
+  --c-magenta: #818CF8; --c-violeta: #6851DA;
+  --grad-rosa-a: #5B54E6; --grad-rosa-b: #5B54E6; --grad-cian-a: #136D65; --grad-cian-b: #136D65;
+  --on-grad: #FFFFFF; --on-neon: #111214; --banda-activa: #25274A;
+}
 
-  /* superficies y texto: casi negro azulado, neutro */
-  --bg: #0b1018;              /* fondo de página */
-  --surface: #121925;         /* tarjetas / paneles */
-  --surface-2: #18212f;       /* pistas de barras, hover de fila, filas de grupo, inputs */
-  --surface-lateral: #0e141e; /* barra lateral */
-  --fg: #e8edf4;
-  --fg-2: #b4bfcd;
-  --muted: #8b97a8;
-  --line: #243042;            /* grilla y separadores */
-  --line-strong: #33425a;     /* bordes de inputs y botones */
-
-  /* acento: azul zafiro corporativo */
-  --accent: #3b6fc4;
-  --accent-ink: #8fb4ec;      /* enlaces y texto de acento */
-  --accent-soft: #1a2a44;
-
-  /* semáforo desaturado */
-  --good: #4fa679; --good-ink: #7fc49d; --good-soft: #15291f;
-  --warn: #c9963a; --warn-ink: #ddb366; --warn-soft: #2e2615;
-  --crit: #cc6155; --crit-ink: #e08a80; --crit-soft: #331a1a;
-
-  /* rampa ordinal de estados (avance del ingreso): acero claro → azul marino, pasos de ~10 L*
-     (88/77/66/55/45/36) para que segmentos vecinos se distingan. Texto sobre segmento:
-     --on-neon en st1–st4 (≥ 5:1), --on-grad en st5–st6 (≥ 5.3:1). --st-x: gris neutro sin tono. */
-  --st1: #d6dde9; --st2: #aec0da; --st3: #84a2d0; --st4: #5885c7; --st5: #396ab5; --st6: #2b5493;
-  --st-x: #8a919b;
-
-  /* paleta de gráficos (nombres heredados, valores sobrios) */
-  --c-cian: #3f9a9c;     /* petróleo / verde azulado apagado */
-  --c-azul: #3b6fc4;     /* zafiro */
-  --c-celeste: #6f9fe0;  /* azul serie principal */
-  --c-rosa: #5fa8a6;     /* (antes rosa) teal apagado: serie secundaria */
-  --c-morado: #5b7fc0;   /* (antes morado) azul acero */
-  --c-magenta: #2b5aa8;  /* (antes magenta) azul profundo: anillo */
-  --c-violeta: #1e3a6e;  /* (antes violeta) azul marino: anillo */
-
-  /* paradas de degradados con texto encima: blanco >= 4.5:1 en ambas paradas */
-  --grad-rosa-a: #1e3a6e; --grad-rosa-b: #2b5aa8;   /* (antes rosa) azul marino → zafiro */
-  --grad-cian-a: #134e55; --grad-cian-b: #1d6b72;   /* (antes cian) petróleo */
-
-  /* degradados: misma familia de tono, baja saturación */
-  --grad-rosa: linear-gradient(135deg, var(--grad-rosa-a) 0%, var(--grad-rosa-b) 100%);
-  --grad-cian: linear-gradient(135deg, var(--grad-cian-a) 0%, var(--grad-cian-b) 100%);
-  --grad-boton: linear-gradient(180deg, #2f62b4 0%, #24529c 100%);
-  --grad-barra: linear-gradient(180deg, var(--c-celeste) 0%, var(--c-azul) 100%);   /* barras verticales */
-  --grad-barra-h: linear-gradient(90deg, var(--c-azul) 0%, var(--c-celeste) 100%);  /* barras horizontales */
-  --grad-anillo: linear-gradient(135deg, var(--c-magenta) 0%, var(--c-violeta) 100%);
-  --grad-ok: linear-gradient(90deg, #3b7d5b 0%, var(--good) 100%);
-  --grad-warn: linear-gradient(90deg, #9a7230 0%, var(--warn) 100%);
-  --grad-crit: linear-gradient(90deg, #96443c 0%, var(--crit) 100%);
-  --banda-activa: linear-gradient(90deg, rgba(59, 111, 196, .26) 0%, rgba(59, 111, 196, .06) 100%);
-
-  /* series de gráficos */
-  --graf-1: var(--c-celeste);   /* serie principal: línea sólida azul */
-  --graf-2: var(--c-rosa);      /* serie secundaria: línea punteada teal */
-  --graf-3: var(--c-morado);
-  --graf-4: var(--c-cian);
-  --graf-grid: var(--line);
-
-  /* tinta sobre fondos de color */
-  --on-grad: #ffffff;   /* texto sobre --grad-rosa / --grad-cian / --grad-boton */
-  --on-neon: #0b1018;   /* texto sobre rellenos medios (segmentos de dona, .mk.vencida) */
-  --focus: #8fb4ec;     /* contorno de foco visible */
-
-  /* sombras: planas y oscuras; los "brillos" quedan neutralizados (nombres heredados) */
-  --sombra-panel: 0 1px 2px rgba(0, 0, 0, .35), 0 6px 16px rgba(0, 0, 0, .22);
-  --sombra-flotante: 0 12px 32px rgba(0, 0, 0, .5);
-  --brillo-cian: inset 0 1px 0 rgba(255, 255, 255, .06);
-  --brillo-rosa: inset 0 1px 0 rgba(255, 255, 255, .06);
+/* ---------- independientes del tema ---------- */
+:root {
+  /* alias heredados que se derivan de los anteriores */
+  --grad-rosa: var(--grad-rosa-a);
+  --grad-cian: var(--grad-cian-a);
+  --grad-boton: var(--btn-primario);
+  --grad-barra: var(--graf-1);
+  --grad-barra-h: var(--graf-1);
+  --grad-anillo: var(--accent);
+  --grad-ok: var(--good);
+  --grad-warn: var(--warn);
+  --grad-crit: var(--crit);
 
   /* tipografía */
   --font: "IBM Plex Sans", "Segoe UI", system-ui, -apple-system, sans-serif;
   --mono: "IBM Plex Mono", ui-monospace, "SFMono-Regular", Menlo, monospace;
+  --t-xs: 11px;    /* rótulos en mayúsculas, ejes */
+  --t-sm: 12.5px;  /* bajadas, celdas secundarias */
+  --t-md: 14px;    /* cuerpo */
+  --t-lg: 16px;    /* títulos de panel */
+  --t-xl: 22px;    /* título de página */
 
   /* radios */
-  --r: 10px;
-  --r-lg: 16px;
+  --r: 8px;
+  --r-lg: 12px;
   --r-pill: 999px;
-  --scrim: rgba(4, 7, 12, .66);
-  --fondo-halo: transparent;                /* sin halo de fondo */
-  --velo-claro: rgba(255, 255, 255, .05);   /* círculo decorativo de las tarjetas KPI héroe */
 
   /* medidas de layout */
   --ancho-lateral: 248px;

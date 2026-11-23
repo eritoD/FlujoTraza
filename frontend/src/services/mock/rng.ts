@@ -5,10 +5,14 @@
  * - SEMILLA_INGRESOS (20261112): el mismo del prototipo. Lo usa solo generarIngresos.ts y en el
  *   mismo orden de llamadas; cualquier llamada extra cambia los números aprobados.
  * - SEMILLA_LOGISTICA (20261113): todo dato nuevo (tallas, estado inicial de solicitudes, stock).
+ * - SEMILLA_PERSONAS (20261114): v2, ficha del técnico (RUT, contacto, preocupacional…).
+ * - SEMILLA_CAPACITACION (20261115): v2, sesiones de curso y asistencia.
  */
 
 export const SEMILLA_INGRESOS = 20261112;
 export const SEMILLA_LOGISTICA = 20261113;
+export const SEMILLA_PERSONAS = 20261114;
+export const SEMILLA_CAPACITACION = 20261115;
 
 export interface Azar {
   /** Número en [0, 1). */

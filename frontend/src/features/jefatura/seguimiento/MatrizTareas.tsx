@@ -72,16 +72,18 @@ export function MatrizTareas({ lista, agrupar, contexto, areaFiltro, onAbrir }: 
       return [
         <tr key={`g-${g.id}`} className="group">
           <td colSpan={N_COLUMNAS}>
-            {g.nombre}{" "}
-            <span className={`sub ${css.detalleGrupo}`}>
-              · Día D {nombreDia(g.diaD)} {fmt(g.diaD)} · {dd < 0 ? `ingresa en ${-dd} días hábiles` : `hoy es ${fmtRel(dd)}`} ·{" "}
-              {miembros.length} técnico{miembros.length > 1 ? "s" : ""}
-              {v ? (
-                <>
-                  {" · "}
-                  <span className="crit-t">{v} tareas vencidas</span>
-                </>
-              ) : null}
+            <span className="grupo-fijo">
+              {g.nombre}{" "}
+              <span className={`sub ${css.detalleGrupo}`}>
+                · Día D {nombreDia(g.diaD)} {fmt(g.diaD)} · {dd < 0 ? `ingresa en ${-dd} días hábiles` : `hoy es ${fmtRel(dd)}`} ·{" "}
+                {miembros.length} técnico{miembros.length > 1 ? "s" : ""}
+                {v ? (
+                  <>
+                    {" · "}
+                    <span className="crit-t">{v} tareas vencidas</span>
+                  </>
+                ) : null}
+              </span>
             </span>
           </td>
         </tr>,

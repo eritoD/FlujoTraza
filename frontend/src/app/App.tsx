@@ -7,6 +7,7 @@ import { TooltipProvider } from "@/components/Tooltip";
 import { ApiProvider } from "@/services/ApiProvider";
 import { router } from "./rutas";
 import { SesionProvider } from "./SesionContext";
+import { TemaProvider } from "./tema";
 
 export function App() {
   const [queryClient] = useState(
@@ -19,16 +20,18 @@ export function App() {
       }),
   );
   return (
-    <QueryClientProvider client={queryClient}>
-      <ApiProvider>
-        <SesionProvider>
-          <TooltipProvider>
-            <ToastProvider>
-              <RouterProvider router={router} />
-            </ToastProvider>
-          </TooltipProvider>
-        </SesionProvider>
-      </ApiProvider>
-    </QueryClientProvider>
+    <TemaProvider>
+      <QueryClientProvider client={queryClient}>
+        <ApiProvider>
+          <SesionProvider>
+            <TooltipProvider>
+              <ToastProvider>
+                <RouterProvider router={router} />
+              </ToastProvider>
+            </TooltipProvider>
+          </SesionProvider>
+        </ApiProvider>
+      </QueryClientProvider>
+    </TemaProvider>
   );
 }

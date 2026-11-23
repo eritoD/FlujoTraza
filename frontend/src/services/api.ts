@@ -14,6 +14,8 @@
  *   catastro y avisos (lo hace services/queries.ts).
  * - Los errores se lanzan como `ApiError`.
  * - Archivo congelado tras el paquete 0. Solo interfaz y tipos de entrada/salida.
+ *   v2 (paquete B): se agregaron métodos de RRHH (crear orden, ficha, cerrar tarea, cancelar) y de
+ *   Capacitación (sesiones, asistencia, reprogramación). Nada existente cambió.
  */
 
 import type {
@@ -21,6 +23,9 @@ import type {
   Catastro,
   CategoriaItem,
   Contexto,
+  CursoId,
+  DatosFicha,
+  EstadoAsistencia,
   EstadoIngresoId,
   EstadoSolicitud,
   EventoSolicitud,
@@ -32,12 +37,16 @@ import type {
   LineaId,
   PersonaId,
   ProyectoId,
+  ModalidadCurso,
   ResumenLogistica,
+  SesionCurso,
+  SesionCursoId,
   SkuId,
   Solicitud,
   SolicitudDetalle,
   SolicitudId,
   Stock,
+  TareaDefId,
   TipoAviso,
   TipoSolicitud,
 } from "../domain/types";
@@ -56,6 +65,9 @@ export type ApiErrorCodigo =
   | "linea_bloqueada"
   /** Se intentó reservar más unidades que las disponibles en bodega. */
   | "stock_insuficiente"
+  /** v2: la tarea espera otra tarea sin cerrar (detalle.bloqueadaPor). Ej.: CAEM práctico sin EPP. */
+  | "tarea_bloqueada"
+  /** Datos inválidos. En formularios, detalle.campos = { campo: mensaje }. */
   | "validacion"
   | "red";
 
@@ -178,6 +190,78 @@ export interface AjustarStockInput extends Actor {
   nota?: string;
 }
 
+/* ---------- v2: RRHH ---------- */
+
+/**
+ * Nueva orden de ingreso. Obligatorios: tecnico.nombre, tecnico.rut (válido, sin duplicar un ingreso
+ * vigente), tecnico.cargo, proyectoId, diaD (hábil, ≥ hoy). preAviso por defecto = hoy (≤ hoy y ≤ Día D).
+ * El resto de la ficha puede quedar pendiente: aparece como dato faltante (domain/rrhh.ts camposFaltantes).
+ * Tallas ausentes = null. preocupacional por defecto = { fecha: preAviso, resultado: "aprobado" }.
+ */
+export interface NuevoIngresoInput {
+  tecnico: Pick<DatosFicha, "nombre" | "rut" | "cargo"> & Partial<Omit<DatosFicha, "nombre" | "rut" | "cargo">>;
+  proyectoId: ProyectoId;
+  diaD: ISODate;
+  preAviso?: ISODate;
+}
+
+/** Cambios a la ficha: solo los campos presentes. `tallas` se reemplaza completo ({ calzado, ropa }). */
+export type CambiosFicha = Partial<DatosFicha>;
+
+export interface CerrarTareaInput extends Actor {
+  ingresoId: IngresoId;
+  tareaDefId: TareaDefId;
+  /** Fecha de cierre (≤ hoy). Por defecto, la fecha de corte. */
+  fecha?: ISODate;
+}
+
+/* ---------- v2: Capacitación ---------- */
+
+export interface FiltroSesiones {
+  /** Sesiones con fecha ≥ desde. */
+  desde?: ISODate;
+  /** Sesiones con fecha ≤ hasta. */
+  hasta?: ISODate;
+  cursoId?: CursoId;
+  grupoId?: GrupoId;
+  /** Solo sesiones donde aparece este técnico (en cualquier estado). */
+  ingresoId?: IngresoId;
+}
+
+export interface RegistrarAsistenciaInput extends Actor {
+  sesionId: SesionCursoId;
+  ingresoId: IngresoId;
+  /** "reprogramado" no se registra aquí: usar reprogramarCurso. */
+  estado: Exclude<EstadoAsistencia, "reprogramado">;
+  /** 1,0 a 7,0. */
+  nota?: number;
+  motivo?: string;
+}
+
+/** Mueve a un técnico a otra sesión del mismo curso: una existente o una nueva fecha (se crea o reutiliza). */
+export type ReprogramarCursoInput = Actor & {
+  ingresoId: IngresoId;
+  cursoId: CursoId;
+  motivo: string;
+} & ({ sesionDestinoId: SesionCursoId; nuevaFecha?: undefined } | { nuevaFecha: ISODate; sesionDestinoId?: undefined });
+
+/** Nueva sesión. Lo omitido toma los valores por defecto del curso (CURSOS en domain/constantes.ts). */
+export interface CrearSesionInput extends Actor {
+  cursoId: CursoId;
+  grupoId: GrupoId;
+  fecha: ISODate;
+  horaInicio?: string;
+  horaFin?: string;
+  lugar?: string;
+  modalidad?: ModalidadCurso;
+  relatorId?: PersonaId;
+  /** Persona a cargo (área Capacitación). */
+  encargadoId: PersonaId;
+  cupo?: number;
+  /** Técnicos a inscribir; no deben tener otra inscripción vigente en el curso ni el curso aprobado. */
+  ingresoIds?: IngresoId[];
+}
+
 /* ------------------------------------------------------------------ */
 /* Servicio                                                            */
 /* ------------------------------------------------------------------ */
@@ -248,4 +332,61 @@ export interface IngresosApi {
 
   /** Últimos movimientos de bodega (bitácora transversal a todas las solicitudes). */
   listActividadLogistica(filtro?: FiltroActividad): Promise<EventoSolicitud[]>;
+
+  /* ---------- v2: RRHH ---------- */
+
+  /**
+   * Crea la orden de ingreso: asigna el grupo del Día D (o lo crea), genera las 15 tareas con plazos
+   * desde D y responsables por área, agrega las líneas de Logística (EPP, herramientas, Suite) e inscribe
+   * al técnico en las sesiones de sus cuatro cursos. Queda en etapa pre-aviso (contrato sin firmar).
+   * Lanza validacion con detalle.campos.
+   */
+  crearIngreso(input: NuevoIngresoInput & Actor): Promise<Ingreso>;
+
+  /**
+   * Actualiza la ficha. Si cambian tallas o cargo, recalcula los ítems de sus líneas de Logística no
+   * entregadas. Lanza no_encontrado, validacion (detalle.campos) o transicion_invalida (ingreso cancelado).
+   */
+  actualizarTecnico(ingresoId: IngresoId, cambios: CambiosFicha & Actor): Promise<Ingreso>;
+
+  /**
+   * Cierra una tarea que no es de Logística (contrato, asignación, agenda, cuenta, cursos, flota…).
+   * Un curso se cierra aprobando su asistencia vigente (fecha = la de la sesión). Lanza tarea_bloqueada,
+   * validacion (tarea de Logística, fecha futura o anterior al pre-aviso/Día D) o transicion_invalida
+   * (ya cerrada o ingreso cancelado).
+   */
+  cerrarTarea(input: CerrarTareaInput): Promise<Ingreso>;
+
+  /**
+   * Cancela el ingreso: sus tareas quedan anuladas, sus líneas de Logística anuladas (las solicitudes
+   * sin otras líneas activas pasan a anulada) y sus asistencias dejan de aparecer en las sesiones.
+   * Lanza transicion_invalida (ya cancelado u operativo) o validacion (motivo vacío).
+   */
+  cancelarIngreso(ingresoId: IngresoId, motivo: string, actor: Actor): Promise<Ingreso>;
+
+  /* ---------- v2: Capacitación ---------- */
+
+  /** Sesiones de curso, en orden de agenda (fecha, hora, curso). */
+  listSesiones(filtro?: FiltroSesiones): Promise<SesionCurso[]>;
+
+  /** Una sesión. Lanza no_encontrado. */
+  getSesion(id: SesionCursoId): Promise<SesionCurso>;
+
+  /**
+   * Registra la asistencia de un técnico inscrito. "aprobado" cierra la tarea del curso con la fecha de
+   * la sesión (CAEM práctico exige EPP y CAEM online cerrados → tarea_bloqueada). Pasar de "aprobado" a
+   * otro estado reabre la tarea, salvo que otra tarea que depende de ella ya esté cerrada.
+   * Lanza no_encontrado, validacion, transicion_invalida, conflicto (otra inscripción vigente), tarea_bloqueada.
+   */
+  registrarAsistencia(input: RegistrarAsistenciaInput): Promise<SesionCurso>;
+
+  /**
+   * Reprograma el curso de un técnico: su asistencia vigente pasa a "reprogramado" y queda inscrito en
+   * la sesión destino (fecha ≥ hoy y ≥ Día D). Devuelve la sesión destino.
+   * Lanza no_encontrado, validacion, transicion_invalida (curso ya aprobado o ingreso cancelado), conflicto (sin cupo).
+   */
+  reprogramarCurso(input: ReprogramarCursoInput): Promise<SesionCurso>;
+
+  /** Crea una sesión (y opcionalmente inscribe técnicos). Lanza validacion o conflicto (cupo). */
+  crearSesion(input: CrearSesionInput): Promise<SesionCurso>;
 }

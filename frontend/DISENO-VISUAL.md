@@ -742,3 +742,133 @@ de B no incluye archivos fuera de `src/features/jefatura/**`.
 5. **Pruebas que fijan marcado** (no romper): `features/jefatura/resumen/__tests__/resumen.test.ts` (ver invariantes en §3.2–3.6), `features/avisos/__tests__/presentacion.test.ts` (textos de indicadores, enlaces con filtros, `aria-expanded="false"`, "N nuevos"), `features/logistica/catastro/__tests__/catastro.test.ts` (`<tbody>` por ítem, textos de botones).
 6. Cada paquete termina con `npm run typecheck`, `npm test` y `npm run build` sin errores (ojo con `noUnusedLocals`: quitar imports que queden sin uso, como `colorNivel`).
 7. Revisión visual final (coordinador): `npm run dev`, recorrer `/jefatura/resumen`, `/jefatura/seguimiento`, `/jefatura/grupos` (abrir ficha), `/jefatura/solicitudes/:id`, `/logistica/bandeja`, `/logistica/solicitudes/:id`, `/logistica/catastro`, a 1440, 1000, 900, 760 y 390 px.
+
+---
+
+## Revisión 3: tema claro y oscuro
+
+Reemplaza a §0 "Tema oscuro forzado" y a la paleta de §1.0–§1.4 (los valores de esas secciones quedan como
+historia). Rige lo pedido en `PLAN-V2.md`, Paquete T.
+
+### R3.1 Decisiones
+
+| Tema | Decisión |
+|---|---|
+| Temas | **Claro por defecto** en `:root`; **oscuro** en `@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) {…} }` y forzado en `:root[data-theme="dark"]`. Ambos bloques oscuros son idénticos (mantenerlos sincronizados). `color-scheme` acorde en cada uno; `index.html` declara `color-scheme: light dark` y `theme-color` por media, y aplica el tema guardado antes del primer pintado. |
+| Selector | `src/app/tema.tsx`: `TemaProvider` (lee/guarda `traza.tema` = `"sistema" \| "claro" \| "oscuro"` en localStorage con try/catch; aplica `data-theme="light" \| "dark"` en `<html>`, "sistema" quita el atributo), `useTema()` y `SelectorTema` (radiogroup de 3 botones con íconos, flechas/Inicio/Fin, nombre accesible por opción; estilos `.selector-tema` en `prototipo.css`). **No se montan**: lo hace el orquestador (sugerido: `TemaProvider` envolviendo `<App/>` y `SelectorTema` en la barra lateral, bajo "Operando como", o en `.barra`). |
+| Nombres | Mismos nombres de token en ambos temas. Se agregan tokens semánticos nuevos (`--surface-3`, `--btn-primario(-hover)`, `--on-accent`, `--teal(-ink/-soft)`, `--on-crit`, `--on-st1…6`, `--on-st-x`, `--inverso-bg/-fg`, `--sombra-hover`, `--graf-area(-2)`, escala `--t-xs…--t-xl`). Los heredados (`--c-rosa`, `--grad-*`, `--brillo-*`, `--on-grad`, `--on-neon`, `--banda-activa`, `--velo-claro`, `--fondo-halo`) siguen definidos como **alias planos** (sin degradados) para no romper nada; el CSS propio ya no los usa salvo `--on-grad`/`--grad-rosa-a/b` en la burbuja del gráfico. Código nuevo (RRHH, Capacitación): usar solo los semánticos. |
+| Marca | Índigo (#4F46E5 claro; #818CF8 como acento/tinta en oscuro, #5B54E6 para rellenos con texto blanco) y secundario teal. Sin degradados: botones, contadores y burbujas son planos. |
+| Superficies | Claro: fondo #F6F7F9, paneles blancos con borde #E4E7EC y sombra muy ligera. Oscuro: grafito neutro sin tinte azul (#111214 / #1A1B1E / #222327). La barra lateral es una superficie con filo derecho (no un bloque de color). |
+| KPI | Sin degradados. Las dos destacadas (`data-variante="rosa"` / `"cian"`) usan el fondo suave del acento (`--accent-soft` / `--teal-soft`), filo superior de 3 px y cifra en tinta de acento; las otras tres son tarjetas planas sin círculo decorativo. |
+| Tablas | Encabezado en mayúsculas 11 px `--muted` peso 600 con filo `--line-strong`; filas de 11 px de relleno vertical; hover y foco de fila en `--surface-2`. |
+| Navegación | Ítems de la barra lateral redondeados con margen; activo = `--accent-soft` + tinta `--accent-ink` + filo de 3 px `--accent`. El grupo "Vista" funciona con 2–4 botones: apilado en la barra lateral; bajo 900 px control segmentado en una fila; bajo 560 px grilla 2×2 a todo el ancho. |
+| Tooltip y toast | Superficie invertida (`--inverso-bg` / `--inverso-fg`) en ambos temas. |
+| Gráficos | Todo color por `var(--…)`: series `--graf-1` (índigo, sólida) y `--graf-2` (teal, punteada), áreas con opacidad `--graf-area(-2)`, grilla `--graf-grid`, referencias `--muted` y `--crit`. Texto de cada segmento de la dona con su `--on-stN`. Barras de cumplimiento y mini anillos con `--good/--warn/--crit` planos. |
+| Detalles corregidos | (a) Grupos › "Tareas vencidas por grupo y área": una celda con **0 vencidas** usa la clase `cnt cero` (neutra, `--muted`), aunque el % a tiempo del área sea bajo; el % sigue en el tooltip. (b) Seguimiento: la columna "Técnico" queda fija y opaca con filo y sombra (`border-collapse: separate` en `.matrix` para que el sticky no pierda bordes), las tres filas del encabezado tienen alto fijo y no se solapan, y el título de cada fila de grupo va en `<span class="grupo-fijo">` pegado a la izquierda al desplazar en horizontal. Bajo 560 px la columna fija mide 150–170 px. |
+
+### R3.2 Paleta
+
+| Rol | Tokens | Claro | Oscuro |
+|---|---|---|---|
+| Fondo de página | `--bg` | #F6F7F9 | #111214 |
+| Superficie (paneles, tarjetas) | `--surface` | #FFFFFF | #1A1B1E |
+| Superficie 2 (hover, pistas, filas de grupo) | `--surface-2` | #F2F4F7 | #222327 |
+| Superficie 3 (control segmentado, pistas de barra) | `--surface-3` | #E8EBF0 | #2B2C31 |
+| Barra lateral | `--surface-lateral` | #FFFFFF | #151618 |
+| Línea / línea fuerte | `--line` / `--line-strong` | #E4E7EC / #CDD2DA | #2A2C31 / #3D4047 |
+| Texto / texto 2 / atenuado | `--fg` / `--fg-2` / `--muted` | #14161B / #434955 / #5F6672 | #ECEDEF / #B5B9C1 / #8E939C |
+| Acento (relleno, foco gráfico) | `--accent` | #4F46E5 | #818CF8 |
+| Acento tinta / suave | `--accent-ink` / `--accent-soft` | #4338CA / #EEF0FD | #A5B0FB / #25274A |
+| Botón primario / hover · texto | `--btn-primario` / `--btn-primario-hover` / `--on-accent` | #4F46E5 / #4338CA / #FFFFFF | #5B54E6 / #6862EC / #FFFFFF |
+| Foco | `--focus` | #4F46E5 | #A5B0FB |
+| Teal (secundario) / tinta / suave | `--teal` / `--teal-ink` / `--teal-soft` | #108D83 / #0D6E66 / #E6F4F2 | #2EB8AD / #5ED0C6 / #15292A |
+| Bueno: relleno / tinta / suave | `--good` / `--good-ink` / `--good-soft` | #238D58 / #17693F / #E7F5EC | #36BC79 / #6DD39E / #14271D |
+| Aviso: relleno / tinta / suave | `--warn` / `--warn-ink` / `--warn-soft` | #BE7C0A / #8A4B05 / #FDF2DF | #E09A2E / #EBB860 / #2D2415 |
+| Crítico: relleno / tinta / suave · texto sobre relleno | `--crit` / `--crit-ink` / `--crit-soft` / `--on-crit` | #D1322C / #B02822 / #FDECEB / #FFFFFF | #EA6F69 / #F2918C / #351B1C / #111214 |
+| Rampa de estados st1…st6 | `--st1` / `--st2` / `--st3` / `--st4` / `--st5` / `--st6` | #7E93B1 / #6682D3 / #6068E3 / #514AE5 / #402DD7 / #3C2499 | #C4CFDF / #9FB1E9 / #8D94EF / #827DF1 / #7B6EEA / #6851DA |
+| Texto sobre st1…st6 | `--on-st1` / `--on-st2` / `--on-st3` / `--on-st4` / `--on-st5` / `--on-st6` | #14161B / #14161B / #FFFFFF / #FFFFFF / #FFFFFF / #FFFFFF | #111214 / #111214 / #111214 / #111214 / #111214 / #FFFFFF |
+| Cancelado / texto | `--st-x` / `--on-st-x` | #8C9099 / #14161B | #7D818A / #111214 |
+| Series de gráfico 1 / 2 / 3 / 4 · grilla | `--graf-1` / `--graf-2` / `--graf-3` / `--graf-4` / `--graf-grid` | #4F46E5 / #108D83 / #6682D3 / #7E93B1 / #E4E7EC | #8E89F5 / #2EB8AD / #9FB1E9 / #C4CFDF / #2A2C31 |
+| Tooltip y toast (fondo / texto) | `--inverso-bg` / `--inverso-fg` | #1F2228 / #F4F5F7 | #ECEDEF / #17181B |
+Rampa de estados: ordinal acero → índigo profundo, con desplazamiento de tono además de luminancia para
+separar vecinos (pre-aviso, contratado, en preparación, en inducción, equipamiento, operativo). En claro
+st1–st6 van de L ≈ 0,29 a 0,05 (todas ≥ 3:1 sobre blanco); en oscuro de L ≈ 0,62 a 0,14 (todas ≥ 3:1 sobre
+#1A1B1E). Por eso el texto del segmento cambia por estado (`--on-stN`).
+
+### R3.3 Contraste verificado (WCAG 2.1, luminancia relativa)
+
+Calculado con un script sobre los valores de `tokens.css` (bloque claro `:root` y bloque
+`:root[data-theme="dark"]`). Texto ≥ 4,5:1; objetos gráficos, foco y bordes informativos ≥ 3:1. "Vecinos
+rampa" es informativo (sin mínimo): los segmentos se separan además por un hueco y llevan el % y la leyenda.
+
+| Par | Uso | Mínimo | Claro | Oscuro |
+|---|---|---|---|---|
+| `--fg` / `--bg` | texto | 4,5:1 | 16,88 | 16,00 |
+| `--fg` / `--surface` | texto | 4,5:1 | 18,10 | 14,70 |
+| `--fg` / `--surface-2` | texto | 4,5:1 | 16,43 | 13,40 |
+| `--fg` / `--surface-lateral` | texto | 4,5:1 | 18,10 | 15,46 |
+| `--fg-2` / `--surface` | texto 2 | 4,5:1 | 9,04 | 8,75 |
+| `--fg-2` / `--surface-2` | texto 2 | 4,5:1 | 8,20 | 7,98 |
+| `--fg-2` / `--bg` | texto 2 | 4,5:1 | 8,43 | 9,53 |
+| `--muted` / `--bg` | atenuado | 4,5:1 | 5,40 | 6,07 |
+| `--muted` / `--surface` | atenuado | 4,5:1 | 5,78 | 5,58 |
+| `--muted` / `--surface-2` | atenuado | 4,5:1 | 5,25 | 5,09 |
+| `--muted` / `--surface-lateral` | atenuado | 4,5:1 | 5,78 | 5,87 |
+| `--accent-ink` / `--surface` | enlace | 4,5:1 | 7,90 | 8,37 |
+| `--accent-ink` / `--bg` | enlace | 4,5:1 | 7,37 | 9,11 |
+| `--accent-ink` / `--accent-soft` | enlace sobre suave | 4,5:1 | 6,97 | 6,95 |
+| `--accent-ink` / `--surface-2` | enlace | 4,5:1 | 7,17 | 7,63 |
+| `--on-accent` / `--btn-primario` | botón primario | 4,5:1 | 6,29 | 5,45 |
+| `--on-accent` / `--btn-primario-hover` | botón primario hover | 4,5:1 | 7,90 | 4,62 |
+| `--good-ink` / `--surface` | tinta | 4,5:1 | 6,71 | 9,40 |
+| `--warn-ink` / `--surface` | tinta | 4,5:1 | 6,80 | 9,48 |
+| `--crit-ink` / `--surface` | tinta | 4,5:1 | 6,62 | 7,55 |
+| `--good-ink` / `--good-soft` | chip | 4,5:1 | 5,97 | 8,57 |
+| `--warn-ink` / `--warn-soft` | chip | 4,5:1 | 6,13 | 8,41 |
+| `--crit-ink` / `--crit-soft` | chip | 4,5:1 | 5,79 | 6,95 |
+| `--fg-2` / `--surface-2` | chip neutro | 4,5:1 | 8,20 | 7,98 |
+| `--on-crit` / `--crit` | .mk.vencida | 4,5:1 | 5,00 | 6,23 |
+| `--inverso-fg` / `--inverso-bg` | tooltip/toast | 4,5:1 | 14,61 | 15,15 |
+| `--focus` / `--surface` | foco | 3:1 | 6,29 | 8,37 |
+| `--focus` / `--bg` | foco | 3:1 | 5,87 | 9,11 |
+| `--focus` / `--surface-lateral` | foco | 3:1 | 6,29 | 8,80 |
+| `--accent` / `--surface` | gráfico | 3:1 | 6,29 | 5,77 |
+| `--teal` / `--surface` | gráfico | 3:1 | 4,07 | 7,03 |
+| `--graf-1` / `--surface` | serie 1 | 3:1 | 6,29 | 5,78 |
+| `--graf-2` / `--surface` | serie 2 | 3:1 | 4,07 | 7,03 |
+| `--good` / `--surface` | gráfico | 3:1 | 4,18 | 7,07 |
+| `--warn` / `--surface` | gráfico | 3:1 | 3,46 | 7,24 |
+| `--crit` / `--surface` | gráfico | 3:1 | 5,00 | 5,72 |
+| `--good` / `--surface-2` | barra/pista | 3:1 | 3,79 | 6,45 |
+| `--warn` / `--surface-2` | barra/pista | 3:1 | 3,14 | 6,60 |
+| `--crit` / `--surface-2` | barra/pista | 3:1 | 4,53 | 5,22 |
+| `--teal-ink` / `--teal-soft` | KPI destacado teal | 4,5:1 | 5,40 | 8,18 |
+| `--fg-2` / `--teal-soft` | KPI destacado teal | 4,5:1 | 8,00 | 7,72 |
+| `--fg-2` / `--accent-soft` | KPI destacado índigo | 4,5:1 | 7,97 | 7,27 |
+| `--teal-ink` / `--surface` | tinta teal | 4,5:1 | 6,11 | 9,28 |
+| `--crit-ink` / `--surface-2` | tinta en fila hover | 4,5:1 | 6,01 | 6,88 |
+| `--warn-ink` / `--surface-2` | tinta en fila hover | 4,5:1 | 6,17 | 8,64 |
+| `--good-ink` / `--surface-2` | tinta en fila hover | 4,5:1 | 6,09 | 8,57 |
+| `--muted` / `--surface-3` | selector de tema inactivo | 4,5:1 | 4,84 | 4,51 |
+| `--fg` / `--surface-3` | control segmentado | 4,5:1 | 15,14 | 11,89 |
+| `--st1` / `--surface` | rampa vs superficie | 3:1 | 3,14 | 10,94 |
+| `--on-st1` / `--st1` | texto segmento | 4,5:1 | 5,77 | 11,90 |
+| `--st2` / `--surface` | rampa vs superficie | 3:1 | 3,69 | 8,15 |
+| `--on-st2` / `--st2` | texto segmento | 4,5:1 | 4,91 | 8,87 |
+| `--st3` / `--surface` | rampa vs superficie | 3:1 | 4,58 | 6,24 |
+| `--on-st3` / `--st3` | texto segmento | 4,5:1 | 4,58 | 6,80 |
+| `--st4` / `--surface` | rampa vs superficie | 3:1 | 6,07 | 5,05 |
+| `--on-st4` / `--st4` | texto segmento | 4,5:1 | 6,07 | 5,49 |
+| `--st5` / `--surface` | rampa vs superficie | 3:1 | 8,16 | 4,31 |
+| `--on-st5` / `--st5` | texto segmento | 4,5:1 | 8,16 | 4,70 |
+| `--st6` / `--surface` | rampa vs superficie | 3:1 | 11,03 | 3,10 |
+| `--on-st6` / `--st6` | texto segmento | 4,5:1 | 11,03 | 5,56 |
+| `--st-x` / `--surface` | cancelado | 3:1 | 3,20 | 4,41 |
+| `--on-st-x` / `--st-x` | texto cancelado | 4,5:1 | 5,66 | 4,80 |
+| `--st1` / `--st2` | vecinos rampa | — | 1,17 | 1,34 |
+| `--st2` / `--st3` | vecinos rampa | — | 1,24 | 1,31 |
+| `--st3` / `--st4` | vecinos rampa | — | 1,33 | 1,24 |
+| `--st4` / `--st5` | vecinos rampa | — | 1,34 | 1,17 |
+| `--st5` / `--st6` | vecinos rampa | — | 1,35 | 1,39 |
+
+Resultado: 0 pares bajo el mínimo en ambos temas.

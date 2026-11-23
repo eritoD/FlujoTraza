@@ -126,4 +126,269 @@ Revisión independiente con Codex, correcciones, verificación visual de todas l
 
 ---
 ## Contrato publicado
-(lo completa el paquete B)
+
+Fuente de verdad: `src/domain/types.ts`, `src/services/api.ts`, `src/domain/rrhh.ts`, `src/domain/capacitacion.ts`,
+`src/domain/constantes.ts` (sección "v2") y `src/services/queries.ts`. Lo que sigue es el resumen exacto.
+Nada existente cambió de forma: solo se agregaron tipos, campos, métodos y hooks.
+
+### 1. Tipos nuevos o ampliados (`domain/types.ts`)
+
+```ts
+type SesionCursoId = string;
+type Rol = "jefatura" | "logistica" | "rrhh" | "capacitacion";
+
+interface Tallas { calzado: number | null; ropa: TallaRopa | null }   // null = RRHH aún no la registra
+interface ContactoEmergencia { nombre: string; telefono: string }
+type ResultadoPreocupacional = "aprobado" | "pendiente" | "rechazado";
+interface Preocupacional { fecha: ISODate; resultado: ResultadoPreocupacional }
+
+/** Datos de ficha que mantiene RRHH. "" en rut/telefono/email = dato faltante. */
+interface DatosFicha {
+  nombre: string; cargo: Cargo;
+  rut: string;            // normalizado "12.345.678-5" (DV en mayúscula, "K")
+  telefono: string;       // "+56 9 1234 5678"
+  email: string;
+  fechaNacimiento?: ISODate; direccion?: string; comuna?: string;
+  contactoEmergencia?: ContactoEmergencia;
+  licenciaClaseB: boolean;
+  preocupacional: Preocupacional;
+  tallas: Tallas;
+}
+interface Tecnico extends DatosFicha { id: TecnicoId }      // Ingreso.tecnico y LineaSolicitud.tecnico
+type CampoFicha = "rut" | "telefono" | "email" | "contactoEmergencia" | "calzado" | "ropa";
+
+type EtapaRrhh = "preocupacional" | "preaviso" | "contrato" | "listo_dia_d" | "ingresado" | "cancelado";
+
+type CursoId = "achs" | "caemOn" | "facil" | "caemPr";      // subconjunto de TareaDefId
+type ModalidadCurso = "presencial" | "online";
+type EstadoAsistencia = "inscrito" | "asistio" | "aprobado" | "reprobado" | "ausente" | "reprogramado";
+interface AsistenciaCurso {
+  ingresoId: IngresoId; estado: EstadoAsistencia;
+  nota?: number;                    // 1,0–7,0
+  motivo?: string;                  // ausencia, reprobación o reprogramación
+  reprogramadaA?: SesionCursoId;    // solo en "reprogramado"
+}
+interface SesionCurso {
+  id: SesionCursoId; cursoId: CursoId; grupoId: GrupoId; fecha: ISODate;
+  horaInicio: string; horaFin: string;   // "09:00"
+  lugar: string; modalidad: ModalidadCurso;
+  relatorId?: PersonaId;                  // sin valor = relator externo (ACHS) o en línea
+  encargadoId: PersonaId;                 // persona a cargo (Capacitación)
+  cupo: number;
+  inscritos: AsistenciaCurso[];           // nunca incluye ingresos cancelados
+}
+// TipoEventoSolicitud suma "linea_actualizada" (RRHH cambió tallas o cargo y se recalcularon ítems).
+```
+
+Reglas de asistencia: **vigente** = `inscrito | asistio | aprobado`; a lo más una vigente por técnico y curso entre
+todas las sesiones. `ausente`, `reprobado` y `reprogramado` son historial (el técnico debe reprogramarse si no tiene
+vigente). Sesión "realizada" = `fecha ≤ hoy`. Ocupan cupo todas salvo `reprogramado`.
+
+Ítems de EPP sin talla en la ficha: `talla = "por definir"`, `skuId = "<item>:por-definir"`; no entran al catastro y
+reservarlos da `validacion` ("Falta la talla … en su ficha (RRHH)"). Al registrar la talla se recalculan solos.
+
+### 2. Constantes nuevas (`domain/constantes.ts`)
+
+`AREA_DE_ROL: Record<Rol, AreaId | null>` (jefatura → null) · `CARGOS_VALIDOS` · `ETAPAS_RRHH: {id, nombre,
+descripcion}[]` (orden del pipeline: Preocupacional, Pre-aviso, Contrato firmado, Listo para Día D, Ingresado,
+Cancelado) · `ETIQUETA_ETAPA_RRHH` · `CAMPOS_FICHA: {id, nombre}[]` y `ETIQUETA_CAMPO_FICHA` (RUT, Teléfono, Correo,
+Contacto de emergencia, Talla de calzado, Talla de ropa) · `TALLAS_CALZADO_FICHA` (35–47) · `TALLAS_ROPA_FICHA`
+(S–XXL) · `TALLA_POR_DEFINIR = "por definir"` · `META_ANTICIPACION_PREAVISO = 3` · `CURSOS: CursoDef[]` y
+`CURSO_POR_ID` (`{id, nombre, corto, modalidad, horaInicio, horaFin, lugar, cupo}`; ACHS 09–13 presencial cupo 15 ·
+CAEM online 09–12 en línea cupo 30 · Fácil 14–18 presencial cupo 12 · CAEM práctico 09–17 presencial cupo 12) ·
+`CURSO_IDS` (orden D+1…D+4) · `ETIQUETA_ESTADO_ASISTENCIA` (Inscrito, Asistió, Aprobado, Reprobado, Ausente,
+Reprogramado) · `ESTADOS_ASISTENCIA_VIGENTES`.
+
+### 3. Métodos nuevos de `IngresosApi` (`services/api.ts`)
+
+Todos reciben `personaId` (Actor) y lanzan `ApiError`. Nuevo código **`tarea_bloqueada`** (HTTP 409,
+`detalle.bloqueadaPor: TareaDefId[]`). En `validacion` de formularios, `detalle.campos: Record<campo, mensaje>`.
+
+| Método | Entrada | Devuelve | Errores (campos en `detalle.campos`) |
+|---|---|---|---|
+| `crearIngreso(input)` | `NuevoIngresoInput & Actor` | `Ingreso` | `validacion` (nombre, rut, cargo, telefono, email, fechaNacimiento, contactoEmergencia, calzado, ropa, preocupacional, proyectoId, diaD, preAviso) |
+| `actualizarTecnico(ingresoId, cambios)` | `CambiosFicha & Actor` | `Ingreso` | `no_encontrado`, `validacion` (mismos campos de ficha), `transicion_invalida` (cancelado) |
+| `cerrarTarea(input)` | `CerrarTareaInput` | `Ingreso` | `no_encontrado`, `tarea_bloqueada`, `transicion_invalida` (ya cerrada / cancelado), `validacion` (tarea de Logística con `detalle.solicitudId`; `fecha` futura, anterior al pre-aviso o, en cursos, al Día D; curso con sesión futura con `detalle.sesionId`) |
+| `cancelarIngreso(ingresoId, motivo, actor)` | `string`, `Actor` | `Ingreso` | `validacion` (motivo), `no_encontrado`, `transicion_invalida` (ya cancelado u operativo) |
+| `listSesiones(filtro?)` | `FiltroSesiones` | `SesionCurso[]` (orden agenda) | |
+| `getSesion(id)` | `SesionCursoId` | `SesionCurso` | `no_encontrado` |
+| `registrarAsistencia(input)` | `RegistrarAsistenciaInput` | `SesionCurso` | `no_encontrado`, `validacion` (no inscrito, estado, nota, sesión futura con resultado), `transicion_invalida` (inscripción reprogramada, ya aprobado en otra sesión, deshacer aprobado con tareas dependientes cerradas, cancelado), `conflicto` (otra vigente: `detalle.sesionId`), `tarea_bloqueada` |
+| `reprogramarCurso(input)` | `ReprogramarCursoInput` | `SesionCurso` (destino) | `validacion` (motivo, cursoId, destino, nuevaFecha), `no_encontrado`, `transicion_invalida` (curso aprobado / cancelado), `conflicto` (sin cupo) |
+| `crearSesion(input)` | `CrearSesionInput` | `SesionCurso` | `validacion` (cursoId, grupoId, fecha, horario, cupo, modalidad, lugar, encargadoId, relatorId, ingresoIds) |
+
+```ts
+interface NuevoIngresoInput {
+  tecnico: Pick<DatosFicha, "nombre" | "rut" | "cargo"> & Partial<Omit<DatosFicha, "nombre" | "rut" | "cargo">>;
+  proyectoId: ProyectoId;
+  diaD: ISODate;          // hábil y ≥ hoy
+  preAviso?: ISODate;     // por defecto hoy; ≤ hoy y ≤ Día D
+}
+type CambiosFicha = Partial<DatosFicha>;            // tallas se reemplaza completo; "" en opcionales = quitar
+interface CerrarTareaInput extends Actor { ingresoId: IngresoId; tareaDefId: TareaDefId; fecha?: ISODate }
+interface FiltroSesiones { desde?: ISODate; hasta?: ISODate; cursoId?: CursoId; grupoId?: GrupoId; ingresoId?: IngresoId }
+interface RegistrarAsistenciaInput extends Actor {
+  sesionId: SesionCursoId; ingresoId: IngresoId;
+  estado: Exclude<EstadoAsistencia, "reprogramado">; nota?: number; motivo?: string;
+}
+type ReprogramarCursoInput = Actor & { ingresoId: IngresoId; cursoId: CursoId; motivo: string } &
+  ({ sesionDestinoId: SesionCursoId; nuevaFecha?: undefined } | { nuevaFecha: ISODate; sesionDestinoId?: undefined });
+interface CrearSesionInput extends Actor {
+  cursoId: CursoId; grupoId: GrupoId; fecha: ISODate; encargadoId: PersonaId;
+  horaInicio?: string; horaFin?: string; lugar?: string; modalidad?: ModalidadCurso; relatorId?: PersonaId; cupo?: number;
+  ingresoIds?: IngresoId[];   // sin otra vigente en el curso, sin el curso aprobado, fecha ≥ su Día D
+}
+```
+
+Comportamiento clave:
+- **crearIngreso**: obligatorios nombre, RUT válido (módulo 11, acepta "K"/"k" y cualquier formato; se guarda
+  normalizado) y no usado por otro ingreso **vigente** (el de un cancelado se puede reutilizar), cargo, proyecto, Día D.
+  Teléfono, correo, contacto y tallas pueden faltar (quedan como datos faltantes). Preocupacional por defecto
+  `{ fecha: preAviso, resultado: "aprobado" }`; "rechazado" es error, "pendiente" deja la etapa en `preocupacional`.
+  Grupo: si existe uno con ese Día D se usa; si no, se crea `{ id: "g<mes>-<día>", nombre: "Ingreso 7 dic", diaD }`
+  (y aparece en `Contexto.grupos`, ordenado). Ids `ing-38`, `tec-38`… 15 tareas con `plazo = D + offset` hábiles y
+  responsables por área (los mismos del mock). Logística: por cada tipo, línea nueva en la solicitud **abierta** del
+  mismo grupo y proyecto (evento `linea_agregada`; si estaba `lista` vuelve a `en_preparacion`) o solicitud nueva
+  (`creadaEl = hoy`, folio correlativo). Capacitación: inscrito en la sesión de cada curso del grupo en la fecha del
+  plazo (se crea si no existe o está llena). Queda en estado `preaviso` / etapa `preaviso`.
+- **actualizarTecnico**: si cambian tallas o cargo se recalculan los ítems de sus líneas no entregadas (lo que no
+  cambia de SKU conserva su estado; evento `linea_actualizada`); siempre se refresca la copia del técnico en sus líneas.
+- **cerrarTarea**: rechaza `epp`, `suite`, `herr` (`validacion`). Un curso con asistencia vigente se aprueba en esa
+  sesión (fecha = la de la sesión; si es futura, `validacion`); sin asistencia vigente se cierra con `fecha`.
+- **cancelarIngreso**: tareas `anulada`; líneas `anulada` (evento `linea_anulada`); la solicitud queda `anulada` si no le
+  quedan líneas activas, o `entregada` si las restantes ya estaban entregadas; sus asistencias dejan de aparecer.
+- **registrarAsistencia**: "aprobado" cierra la tarea del curso con la fecha de la sesión (CAEM práctico exige EPP y
+  CAEM online cerrados → `tarea_bloqueada`). Pasar de "aprobado" a otro estado reabre la tarea salvo que una tarea que
+  depende de ella (herr, cel, entrega para el CAEM práctico) ya esté cerrada → `transicion_invalida`.
+- **reprogramarCurso**: destino con fecha ≥ hoy y ≥ Día D, del mismo curso, con cupo. Con `nuevaFecha` (hábil) se
+  reutiliza una sesión del mismo curso y fecha con cupo (prefiere la del grupo) o se crea una copiando horario y lugar.
+  La asistencia vigente de origen pasa a `reprogramado` (`motivo`, `reprogramadaA`); una `ausente`/`reprobado` previa
+  queda como historial. Volver a una sesión donde estaba `reprogramado` reutiliza ese registro.
+
+### 4. Endpoints REST nuevos (base `/api/v1`, implementados en `services/http/httpApi.ts`)
+
+| Método TS | HTTP | Ruta | Cuerpo | Respuesta | Errores |
+|---|---|---|---|---|---|
+| crearIngreso | POST | `/ingresos` | `NuevoIngresoInput & { personaId }` | `Ingreso` (201) | 422 |
+| actualizarTecnico | PATCH | `/ingresos/:id/tecnico` | `CambiosFicha & { personaId }` | `Ingreso` | 404, 409 transicion_invalida, 422 |
+| cerrarTarea | POST | `/ingresos/:id/tareas/:tareaDefId/cierre` | `{ personaId, fecha? }` | `Ingreso` | 404, 409 tarea_bloqueada / transicion_invalida, 422 |
+| cancelarIngreso | POST | `/ingresos/:id/cancelacion` | `{ personaId, motivo }` | `Ingreso` | 404, 409 transicion_invalida, 422 |
+| listSesiones | GET | `/capacitacion/sesiones?desde&hasta&cursoId&grupoId&ingresoId` | | `SesionCurso[]` | |
+| getSesion | GET | `/capacitacion/sesiones/:id` | | `SesionCurso` | 404 |
+| crearSesion | POST | `/capacitacion/sesiones` | `CrearSesionInput` | `SesionCurso` (201) | 409 conflicto, 422 |
+| registrarAsistencia | PUT | `/capacitacion/sesiones/:id/asistencia/:ingresoId` | `{ personaId, estado, nota?, motivo? }` | `SesionCurso` | 404, 409 conflicto / transicion_invalida / tarea_bloqueada, 422 |
+| reprogramarCurso | POST | `/capacitacion/reprogramaciones` | `ReprogramarCursoInput` | `SesionCurso` (destino) | 404, 409 conflicto / transicion_invalida, 422 |
+
+### 5. Funciones de dominio
+
+`domain/rrhh.ts`:
+```ts
+calcularDvRut(cuerpo: number | string): string                 // "0"–"9" | "K"
+formatearRut(cuerpo: number | string, dv: string): string      // "12.345.678-5"
+normalizarRut(texto: string): string | null                    // null si formato o DV inválido
+validarRut(texto: string): boolean
+camposFaltantes(t: Tecnico): CampoFicha[]                      // en orden de CAMPOS_FICHA
+validarEmail(s: string): boolean;  validarTelefono(s: string): boolean   // ≥ 8 dígitos
+type ErroresCampos = Partial<Record<string, string>>
+validarFicha(d: Partial<DatosFicha>, op: { hoy; rutsVigentes?: ReadonlyMap<rut, IngresoId>; ingresoId? }): ErroresCampos
+validarNuevoIngreso(input: { tecnico: Partial<DatosFicha>; proyectoId; diaD; preAviso? },
+                    op: { hoy; proyectos: {id}[]; feriados?; rutsVigentes? }): ErroresCampos   // mismas reglas que el mock
+etapaRrhh(i: Ingreso): EtapaRrhh
+plazosDesdeDiaD(diaD: ISODate, feriados?): { tareaDefId; areaId; nombre; offset; plazo }[]   // vista previa, por offset
+anticipacionPreaviso(i: Pick<Ingreso, "preAviso" | "diaD">, feriados?): number               // días hábiles
+metricasRrhh(ingresos: readonly Ingreso[], hoy: ISODate, feriados?): MetricasRrhh
+```
+`etapaRrhh`, en orden: cancelado → `preocupacional` (resultado ≠ aprobado) → `preaviso` (contrato sin cerrar, aunque
+ya haya llegado el Día D) → `ingresado` (`resumen.dia ≥ 0`) → `listo_dia_d` (todas las tareas con offset ≤ 0 cerradas)
+→ `contrato`.
+
+`MetricasRrhh = { ordenes; anticipacion: { promedio: number | null; meta: 3; cumplen; total; pct; nivel };
+contratos: { aTiempo; tarde; vencidos; exigibles; pct; nivel }; datosFaltantes: { ordenes; ingresoIds;
+porCampo: Record<CampoFicha, number> }; porEtapa: Record<EtapaRrhh, number> (incluye cancelados);
+porGrupo: FilaRrhhGrupo[] }` y `FilaRrhhGrupo = { grupoId; diaD; ordenes; anticipacionPromedio; anticipacionMinima;
+bajoMeta; contratosATiempo; contratosExigibles; pctContratos: number | null; conDatosFaltantes }` (por Día D).
+Contratos exigibles = plazo ≤ hoy (idéntico al cumplimiento de RRHH: 23 / 32 = 72 %). Anticipación = misma regla que
+"Aviso con anticipación" (28 de 36).
+
+`domain/capacitacion.ts`:
+```ts
+esCursoId(id: string): id is CursoId
+semanaDe(fecha): SemanaHabil            // { inicio (lunes), fin (viernes), dias[5], etiqueta "9–13 nov" | "30 nov – 4 dic" }
+                                        // sábado y domingo → semana siguiente
+sumarSemanas(semana: SemanaHabil | ISODate, n: number): SemanaHabil
+compararSesiones(a, b): number          // fecha, hora, curso
+agruparPorSemana(sesiones): { semana: SemanaHabil; sesiones: SesionCurso[] }[]
+esVigente(e: EstadoAsistencia): boolean
+resumenSesion(s, hoy): { ocupados; cupoLibre; porEstado: Record<EstadoAsistencia, number>; realizada; sinRegistrar }
+historialCurso(sesiones, ingresoId, cursoId): { sesion; asistencia }[]     // cronológico
+asistenciaVigente(sesiones, ingresoId, cursoId): { sesion; asistencia } | null
+bloqueosCaemPractico(ingresos, hoy, feriados?): BloqueoCaem[]            // del más urgente al menos
+metricasCapacitacion(ingresos, sesiones, hoy, feriados?): MetricasCapacitacion
+```
+`BloqueoCaem = { ingresoId; tecnico; proyectoId; grupoId; diaD; plazoCaem; diasParaCaem (hábiles desde hoy,
+negativo = atrasado); atrasoCaem; nivel: "crit" (≤ 1 día) | "warn" (≤ 3) | "ok"; causas: CausaBloqueoCaem[] }`,
+`CausaBloqueoCaem = { tareaDefId: "epp" | "caemOn"; areaId ("logistica" | "capacitacion"); plazo; estado: EstadoTarea;
+atraso; solicitudId?; lineaId? }` (solicitud y línea solo en EPP, para enlazar a `/logistica/solicitudes/:id`).
+
+`MetricasCapacitacion = { porCurso: MetricasCurso[]; cursos: { aTiempo; exigibles; pct; nivel }; reprogramaciones;
+ausencias; reprobaciones; induccion: { terminados; promedioDias: number | null; meta: 4; dentroDeMeta; pct };
+asistencia: { registradas; presentes; ausentes; sinRegistrar; pct } }` con `MetricasCurso = { cursoId; nombre;
+exigibles; aTiempo; tarde; vencidas; bloqueadas; pct; nivel; reprogramaciones; ausencias; reprobaciones }`.
+Exigibles = plazo ≤ hoy, no anuladas, no bloqueadas (cursos + agenda = 118 / 133 del área). Inducción = días hábiles
+de D al último cierre entre Fácil y CAEM práctico.
+
+Otras: `domain/reglasIngreso.ts` → `completarTecnico(t, preAviso): Tecnico` y tipo `TecnicoHechos`;
+`domain/solicitudes.ts` → `tallaPorDefinir(item): boolean`.
+
+### 6. Hooks (`services/queries.ts`)
+
+| Hook | Clave / variables | Notas |
+|---|---|---|
+| `useSesiones(filtro?: FiltroSesiones)` | `["sesiones", filtro]` | |
+| `useSesionCurso(id)` | `["sesion-curso", id]` | no confundir con `useSesion()` de `app/SesionContext` |
+| `useCrearIngreso()` | `mutate(NuevoIngresoInput)` → `Ingreso` | invalida también `["contexto"]` (grupo nuevo) |
+| `useActualizarTecnico()` | `mutate({ ingresoId, cambios: CambiosFicha })` → `Ingreso` | |
+| `useCerrarTarea()` | `mutate({ ingresoId, tareaDefId, fecha? })` → `Ingreso` | |
+| `useCancelarIngreso()` | `mutate({ ingresoId, motivo })` → `Ingreso` | |
+| `useRegistrarAsistencia()` | `mutate({ sesionId, ingresoId, estado, nota?, motivo? })` → `SesionCurso` | |
+| `useReprogramarCurso()` | `mutate({ ingresoId, cursoId, motivo, sesionDestinoId \| nuevaFecha })` → `SesionCurso` destino | |
+| `useCrearSesion()` | `mutate(Omit<CrearSesionInput, "personaId">)` → `SesionCurso` | |
+
+Todas agregan el `personaId` de la sesión. Las de ingreso escriben `["ingresos", id]`; las de sesión
+`["sesion-curso", id]`. Todas (y las de Logística existentes) invalidan `CLAVES_DERIVADAS` = `ingresos`,
+`solicitudes`, `solicitud`, `catastro`, `logistica-resumen`, `avisos`, `logistica-actividad`, `sesiones`,
+`sesion-curso`. Bloqueos, etapas y métricas se calculan en el cliente con las funciones de §5 sobre `useIngresos()` y
+`useSesiones()`.
+
+### 7. Sesión, roles, rutas y personas
+
+- `app/SesionContext.tsx`: `useSesion()` → `{ sesion: { rol, personaId }, setRol, setPersona }`; cada rol recuerda su
+  persona (localStorage `traza.sesion`, compatible con el formato anterior). `PERSONA_POR_DEFECTO: Record<Rol,
+  PersonaId>` = jefatura `jefatura-proyecto` · rrhh `daniela-rojas` · capacitacion `marcela-fuentes` · logistica
+  `jorge-munoz`. `portadaDe(rol)`, `rolDeRuta(pathname)`.
+- "Operando como" aparece en RRHH, Capacitación y Logística con las personas del área (`AREA_DE_ROL`).
+- Personas de ejemplo: **RRHH** Daniela Rojas (`daniela-rojas`, responsable de las tareas de contrato), Constanza Pino
+  (`constanza-pino`), Gabriel Ortiz (`gabriel-ortiz`). **Capacitación** Marcela Fuentes (`marcela-fuentes`,
+  responsable de las tareas de Capacitación; encargada), Tomás Aguilera (`tomas-aguilera`, relator de Fácil y CAEM
+  práctico), Javiera Núñez (`javiera-nunez`, encargada). Encargado por grupo: alterna Marcela / Javiera.
+  **Logística** Jorge Muñoz, Camila Vera. TI `felipe-contreras` (para cerrar "cuenta" y "cel").
+- Rutas (esqueletos "En construcción" en `features/rrhh/*Page.tsx` y `features/capacitacion/*Page.tsx`, con pestañas
+  en `RrhhLayout` / `CapacitacionLayout`): `/rrhh` → `/rrhh/pipeline` (`PipelinePage`), `/rrhh/nuevo`
+  (`NuevoIngresoPage`), `/rrhh/personas/:ingresoId` (`PersonaPage`), `/rrhh/cumplimiento` (`CumplimientoRrhhPage`);
+  `/capacitacion` → `/capacitacion/agenda` (`AgendaPage`), `/capacitacion/sesiones/:sesionId` (`SesionPage`),
+  `/capacitacion/bloqueos` (`BloqueosPage`), `/capacitacion/cumplimiento` (`CumplimientoCapacitacionPage`).
+  Los paquetes R y K reemplazan el contenido de esas páginas y pueden editar los textos de las pestañas.
+
+### 8. Datos de ejemplo (corte 12 nov 2026)
+
+- Fichas (semilla 20261114): 37 RUT válidos y únicos, contacto, nacimiento, dirección/comuna, licencia (~80 %),
+  preocupacional aprobado en la fecha del pre-aviso. Datos faltantes en 4 fichas de técnicos que aún no ingresan:
+  `ing-31` Carlos Ibáñez (teléfono), `ing-32` Marco Cáceres (correo y contacto), `ing-33` Sergio Alarcón (correo),
+  `ing-35` Eduardo Hidalgo (contacto). Ninguna ficha de ejemplo tiene tallas faltantes (para no mover Logística); las
+  tallas "por definir" aparecen al crear una orden sin tallas.
+- Etapas RRHH: preaviso 4 · contrato 5 · listo_dia_d 0 · ingresado 27 · cancelado 1.
+- Sesiones (semilla 20261115): 33 = 4 cursos × 7 grupos + 5 adicionales por cursos cerrados con atraso. Ids
+  `ses-<grupoId>-<cursoId>` (p. ej. `ses-g11-9-facil`) y adicionales `ses-<grupoId>-<cursoId>-<fecha>[-n]`.
+  6 reprogramaciones (motivo "Sin EPP entregado a la fecha del curso…" en CAEM práctico). Hoy (12 nov) hay sesiones
+  de Fácil (g11-9, 1 técnico sin registrar) y de CAEM online adicional; mañana el CAEM práctico de g11-9 con 2
+  técnicos sin EPP (bloqueos críticos). Bloqueos CAEM: 11 técnicos (2 críticos).
+

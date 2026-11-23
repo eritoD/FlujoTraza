@@ -27,7 +27,8 @@ export function CalorVencidas({ filas, contexto }: { filas: FilaGrupo[]; context
             const celdas = AREAS.map((a) => {
               const s = statsArea(live, a.id, contexto.hoy);
               tot += s.venc;
-              const lv = s.vencibles ? nivel(s.pct) : "none";
+              // 0 vencidas se ve neutro aunque el % a tiempo sea bajo (el % queda en el tooltip).
+              const lv = !s.vencibles ? "none" : s.venc === 0 ? "cero" : nivel(s.pct);
               const tip =
                 `${c.nombre} · ${a.nombre}\n${s.venc} vencidas · ${s.porVencer} por vencer\n` +
                 (s.vencibles ? `${s.pct}% a tiempo (${s.onTime}/${s.vencibles})` : "Aún sin tareas con plazo cumplido");

@@ -13,6 +13,7 @@ import {
   lineasEntregables,
   puedeLiberar,
   puedeMarcarLista,
+  tallaPorDefinir,
   type SolicitudHechos,
 } from "@/domain/solicitudes";
 import type {
@@ -41,6 +42,7 @@ import {
   type IngresosApi,
 } from "../api";
 import { nombrePersona, textoEntrega, type EventoNuevo } from "./generarLogistica";
+import { crearOperacionesV2 } from "./operacionesV2";
 import { compararEventosDesc, crearStore, type MockStore } from "./store";
 
 export interface OpcionesMock {
@@ -268,6 +270,12 @@ export function crearMockApi(opciones: OpcionesMock = {}): IngresosApi & { store
         const quien = nombrePersona(input.personaId);
 
         if (input.estado === "reservado") {
+          const sinTalla = objetivo.find((o) => tallaPorDefinir(o.item));
+          if (sinTalla) {
+            throw new ApiError("validacion", `Falta la talla de ${nombreItem(sinTalla.item.itemId).toLowerCase()} de ${sinTalla.tecnico} en su ficha (RRHH).`, {
+              itemId: sinTalla.item.id,
+            });
+          }
           const resolviendo = objetivo.every((o) => o.item.estado === "faltante");
           if (!(h.estado === "tomada" || h.estado === "en_preparacion" || (resolviendo && estaAbierta(h.estado)))) {
             throw new ApiError("transicion_invalida", "Primero hay que tomar la solicitud.");
@@ -439,6 +447,9 @@ export function crearMockApi(opciones: OpcionesMock = {}): IngresosApi & { store
           .sort(compararEventosDesc)
           .slice(0, limite);
       }),
+
+    // v2: RRHH y Capacitación (operacionesV2.ts).
+    ...crearOperacionesV2({ store, op, validarActor, evento }),
   };
   return api;
 }

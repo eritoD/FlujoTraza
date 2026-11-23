@@ -39,32 +39,34 @@
 }
 .pista {
   fill: none;
-  stroke: var(--surface-2);
+  stroke: var(--surface-3);
   stroke-width: 30;
 }
 .segmento {
   cursor: pointer;
 }
 .segmento:hover {
-  filter: brightness(1.12);
+  opacity: .85;
 }
 .dona .segmentoTxt {
-  fill: var(--on-neon);
+  fill: var(--on-st1);
   font-weight: 700;
   font-size: 10.5px;
   text-anchor: middle;
   dominant-baseline: middle;
   pointer-events: none;
 }
-/* st5/st6 son oscuros: texto claro (AA) */
-.dona .segmentoTxt[data-estado="equipamiento"],
-.dona .segmentoTxt[data-estado="operativo"] {
-  fill: var(--on-grad);
-}
+/* texto de cada segmento con su tinta propia (≥ 4.5:1 en ambos temas, tokens --on-stN) */
+.dona .segmentoTxt[data-estado="contratado"] { fill: var(--on-st2); }
+.dona .segmentoTxt[data-estado="preparacion"] { fill: var(--on-st3); }
+.dona .segmentoTxt[data-estado="induccion"] { fill: var(--on-st4); }
+.dona .segmentoTxt[data-estado="equipamiento"] { fill: var(--on-st5); }
+.dona .segmentoTxt[data-estado="operativo"] { fill: var(--on-st6); }
+.dona .segmentoTxt[data-estado="cancelado"] { fill: var(--on-st-x); }
 .dona .total {
   fill: var(--fg);
   font-size: 28px;
-  font-weight: 700;
+  font-weight: 600;
   text-anchor: middle;
 }
 .dona .totalSub {
@@ -94,7 +96,7 @@
 }
 .miniPista {
   fill: none;
-  stroke: var(--surface-2);
+  stroke: var(--surface-3);
   stroke-width: 6;
 }
 /* Sin casos o en crítico: rojo, como el prototipo. */

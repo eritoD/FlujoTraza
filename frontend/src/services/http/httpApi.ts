@@ -5,6 +5,7 @@
  * - Base: VITE_API_URL (p. ej. "https://intranet/api/v1").
  * - Filtros como parámetros de consulta con el mismo nombre que en los tipos Filtro*; listas separadas por coma.
  * - Errores: código HTTP + { codigo, mensaje, detalle? } → ApiError. Fallo de red → ApiError("red").
+ * - v2: endpoints de RRHH y Capacitación (PLAN-V2.md, "Contrato publicado").
  */
 import type {
   Aviso,
@@ -13,6 +14,7 @@ import type {
   EventoSolicitud,
   Ingreso,
   ResumenLogistica,
+  SesionCurso,
   Solicitud,
   SolicitudDetalle,
   Stock,
@@ -22,7 +24,8 @@ import { ApiError, type ApiErrorCodigo, type IngresosApi } from "../api";
 type Parametros = Record<string, string | number | boolean | string[] | undefined | null>;
 
 const CODIGOS: ApiErrorCodigo[] = [
-  "no_encontrado", "transicion_invalida", "conflicto", "linea_bloqueada", "stock_insuficiente", "validacion", "red",
+  "no_encontrado", "transicion_invalida", "conflicto", "linea_bloqueada", "stock_insuficiente", "tarea_bloqueada",
+  "validacion", "red",
 ];
 
 function codigoPorEstado(status: number): ApiErrorCodigo {
@@ -112,5 +115,20 @@ export function crearHttpApi({ baseUrl, cabeceras }: OpcionesHttp): IngresosApi 
     getResumenLogistica: (f = {}) => pedir<ResumenLogistica>("GET", "/logistica/resumen" + consulta({ ...f })),
     listAvisos: (f = {}) => pedir<Aviso[]>("GET", "/avisos" + consulta({ ...f })),
     listActividadLogistica: (f = {}) => pedir<EventoSolicitud[]>("GET", "/logistica/actividad" + consulta({ ...f })),
+
+    // v2: RRHH
+    crearIngreso: (input) => pedir<Ingreso>("POST", "/ingresos", input),
+    actualizarTecnico: (i, input) => pedir<Ingreso>("PATCH", `/ingresos/${id(i)}/tecnico`, input),
+    cerrarTarea: ({ ingresoId, tareaDefId, ...cuerpo }) =>
+      pedir<Ingreso>("POST", `/ingresos/${id(ingresoId)}/tareas/${id(tareaDefId)}/cierre`, cuerpo),
+    cancelarIngreso: (i, motivo, actor) => pedir<Ingreso>("POST", `/ingresos/${id(i)}/cancelacion`, { ...actor, motivo }),
+
+    // v2: Capacitación
+    listSesiones: (f = {}) => pedir<SesionCurso[]>("GET", "/capacitacion/sesiones" + consulta({ ...f })),
+    getSesion: (s) => pedir<SesionCurso>("GET", `/capacitacion/sesiones/${id(s)}`),
+    registrarAsistencia: ({ sesionId, ingresoId, ...cuerpo }) =>
+      pedir<SesionCurso>("PUT", `/capacitacion/sesiones/${id(sesionId)}/asistencia/${id(ingresoId)}`, cuerpo),
+    reprogramarCurso: (input) => pedir<SesionCurso>("POST", "/capacitacion/reprogramaciones", input),
+    crearSesion: (input) => pedir<SesionCurso>("POST", "/capacitacion/sesiones", input),
   };
 }

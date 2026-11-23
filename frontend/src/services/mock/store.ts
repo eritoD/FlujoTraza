@@ -12,21 +12,27 @@ import type {
   ISODate,
   Ingreso,
   IngresoId,
+  SesionCurso,
+  SesionCursoId,
   SkuId,
   Solicitud,
   SolicitudId,
   Stock,
 } from "@/domain/types";
 import { generarIngresos } from "./generarIngresos";
+import { generarSesiones } from "./generarCapacitacion";
 import { generarSolicitudes, generarStock, generarTallas, type EventoNuevo } from "./generarLogistica";
+import { completarFichas } from "./generarPersonas";
 import { CATALOGO, DOTACIONES, GRUPOS, HOY_MOCK, NOMBRES_TECNICOS, PERSONAS, PROYECTOS } from "./maestros";
-import { crearAzar, SEMILLA_LOGISTICA } from "./rng";
+import { crearAzar, SEMILLA_CAPACITACION, SEMILLA_LOGISTICA, SEMILLA_PERSONAS } from "./rng";
 
 export class MockStore {
   readonly contexto: Contexto;
   readonly ingresosHechos: Map<IngresoId, IngresoHechos>;
   readonly solicitudesHechos: Map<SolicitudId, SolicitudHechos>;
   readonly stock: Map<SkuId, Stock>;
+  /** v2: sesiones de curso con TODAS sus asistencias (también las de ingresos cancelados). */
+  readonly sesionesHechos: Map<SesionCursoId, SesionCurso>;
   readonly eventos: EventoSolicitud[] = [];
   private secuenciaEventos = 0;
 
@@ -38,7 +44,8 @@ export class MockStore {
       tareas: TAREAS,
       estadosIngreso: ESTADOS_INGRESO,
       proyectos: PROYECTOS,
-      grupos: GRUPOS,
+      // Copia: crearIngreso puede agregar grupos y no debe tocar el maestro compartido.
+      grupos: GRUPOS.map((g) => ({ ...g })),
       personas: PERSONAS,
       catalogo: CATALOGO,
       dotaciones: DOTACIONES,
@@ -49,6 +56,8 @@ export class MockStore {
     const azar = crearAzar(SEMILLA_LOGISTICA);
     const tallas = generarTallas(azar, NOMBRES_TECNICOS.length);
     const hechos = generarIngresos(hoy, (n) => tallas[n]);
+    // Tercer flujo (v2): ficha de RRHH. No toca tallas, cargo ni proyecto.
+    completarFichas(hechos, crearAzar(SEMILLA_PERSONAS), hoy);
     this.ingresosHechos = new Map(hechos.map((h) => [h.id, h]));
 
     const derivados = new Map(hechos.map((h) => [h.id, derivarIngreso(h, hoy)]));
@@ -58,6 +67,10 @@ export class MockStore {
 
     const stock = generarStock(this.solicitudes(), azar, hoy);
     this.stock = new Map(stock.map((s) => [s.skuId, s]));
+
+    // Cuarto flujo (v2): sesiones de curso coherentes con las tareas.
+    const sesiones = generarSesiones(this.ingresos(), this.contexto.grupos, crearAzar(SEMILLA_CAPACITACION), hoy);
+    this.sesionesHechos = new Map(sesiones.map((s) => [s.id, s]));
   }
 
   get hoy(): ISODate {
@@ -83,6 +96,19 @@ export class MockStore {
   solicitud(id: SolicitudId): Solicitud | undefined {
     const h = this.solicitudesHechos.get(id);
     return h ? derivarSolicitud(h, this.ingresosPorId(), this.hoy, this.contexto.feriados) : undefined;
+  }
+
+  /** Sesiones sin las asistencias de ingresos cancelados. */
+  sesiones(): SesionCurso[] {
+    const cancelados = new Set([...this.ingresosHechos.values()].filter((h) => h.cancelado).map((h) => h.id));
+    return [...this.sesionesHechos.values()].map((s) => ({
+      ...s,
+      inscritos: s.inscritos.filter((a) => !cancelados.has(a.ingresoId)).map((a) => ({ ...a })),
+    }));
+  }
+
+  sesion(id: SesionCursoId): SesionCurso | undefined {
+    return this.sesiones().find((s) => s.id === id);
   }
 
   historial(id: SolicitudId): EventoSolicitud[] {

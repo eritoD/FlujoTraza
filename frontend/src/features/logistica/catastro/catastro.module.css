@@ -10,6 +10,7 @@
 .fecha { white-space: nowrap; }
 .ocultarMovil { text-align: right; }
 .subtotal th, .subtotal td { background: var(--surface-2); color: var(--fg); font-weight: 600; border-bottom-color: var(--line-strong); }
+.tabla tbody tr:not(.subtotal):hover > * { background: var(--surface-2); }
 .detalle { display: flex; flex-direction: column; min-height: 0; height: 100%; }
 .demanda { margin: 0; padding: 0; list-style: none; }
 .demanda li { padding: 10px 0; border-bottom: 1px solid var(--line); overflow-wrap: anywhere; }

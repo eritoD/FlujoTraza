@@ -6,6 +6,8 @@
 import {
   AREA_POR_ID,
   ESTADOS_SOLICITUD_ABIERTOS,
+  SUFIJO_SKU_POR_DEFINIR,
+  TALLA_POR_DEFINIR,
   TAREA_POR_ID,
   TIPO_SOLICITUD,
 } from "./constantes";
@@ -67,15 +69,24 @@ export function resolverDotacion(
   return [...acumulado.entries()].map(([itemId, cantidad]) => ({ itemId, cantidad }));
 }
 
-/** Talla del técnico para un ítem; null si es talla única. */
+/**
+ * Talla del técnico para un ítem; null si es talla única. Si la ficha aún no tiene la talla
+ * devuelve TALLA_POR_DEFINIR.
+ */
 export function tallaPara(item: ItemCatalogo, tallas: Tallas): string | null {
-  if (item.tipoTalla === "calzado") return String(tallas.calzado);
-  if (item.tipoTalla === "ropa") return tallas.ropa;
+  if (item.tipoTalla === "calzado") return tallas.calzado == null ? TALLA_POR_DEFINIR : String(tallas.calzado);
+  if (item.tipoTalla === "ropa") return tallas.ropa ?? TALLA_POR_DEFINIR;
   return null;
 }
 
 export function skuDe(itemId: ItemCatalogoId, talla: string | null): SkuId {
+  if (talla === TALLA_POR_DEFINIR) return `${itemId}:${SUFIJO_SKU_POR_DEFINIR}`;
   return talla ? `${itemId}:${talla}` : itemId;
+}
+
+/** El ítem espera que RRHH registre la talla del técnico: no se puede reservar ni entra al catastro. */
+export function tallaPorDefinir(i: Pick<ItemSolicitud, "talla">): boolean {
+  return i.talla === TALLA_POR_DEFINIR;
 }
 
 /* ------------------------------------------------------------------ */

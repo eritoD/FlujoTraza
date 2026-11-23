@@ -8,6 +8,8 @@
  * - Los literales de estado de tarea y de estado de ingreso son los del prototipo
  *   aprobado (panel-jefatura.html). Las clases CSS dependen de ellos: no renombrar.
  * - Archivo congelado tras el paquete 0. Cambios solo vía coordinación.
+ *   v2 (paquete B): ficha del técnico (RRHH), sesiones de curso y asistencia (Capacitación),
+ *   roles rrhh y capacitacion. Solo se agregaron tipos y campos; nada existente cambió de forma.
  */
 
 /* ------------------------------------------------------------------ */
@@ -33,6 +35,7 @@ export type ItemCatalogoId = Id;
 export type SkuId = string;
 export type AvisoId = Id;
 export type EventoId = Id;
+export type SesionCursoId = Id;
 
 /** Nivel de semáforo. Coincide con las clases .chip.ok / .warn / .crit / .neutral. */
 export type Nivel = "ok" | "warn" | "crit" | "neutral";
@@ -189,19 +192,57 @@ export interface EstadoIngresoDef {
 
 export type TallaRopa = "S" | "M" | "L" | "XL" | "XXL";
 
+/**
+ * Tallas del técnico. null = RRHH aún no la registra: la ficha queda con dato faltante y los ítems
+ * de EPP que dependen de esa talla quedan "por definir" (ver TALLA_POR_DEFINIR en constantes.ts).
+ */
 export interface Tallas {
   /** Número de calzado chileno, p. ej. 42. */
-  calzado: number;
-  ropa: TallaRopa;
+  calzado: number | null;
+  ropa: TallaRopa | null;
 }
 
-export interface Tecnico {
-  id: TecnicoId;
+export interface ContactoEmergencia {
+  nombre: string;
+  telefono: string;
+}
+
+export type ResultadoPreocupacional = "aprobado" | "pendiente" | "rechazado";
+
+/** Examen preocupacional. Su aprobación dispara el pre-aviso. */
+export interface Preocupacional {
+  fecha: ISODate;
+  resultado: ResultadoPreocupacional;
+}
+
+/**
+ * Datos de ficha del técnico que mantiene RRHH (todo lo de Tecnico salvo el id).
+ * Texto vacío ("") en rut, telefono o email = dato faltante.
+ */
+export interface DatosFicha {
   nombre: string;
   cargo: Cargo;
+  /** RUT chileno normalizado "12.345.678-5" (dígito verificador en mayúscula, "K"). */
+  rut: string;
+  /** "+56 9 1234 5678". */
+  telefono: string;
+  email: string;
+  fechaNacimiento?: ISODate;
+  direccion?: string;
+  comuna?: string;
+  contactoEmergencia?: ContactoEmergencia;
+  licenciaClaseB: boolean;
+  preocupacional: Preocupacional;
   /** Ajuste al prototipo: necesario para pedir EPP por talla. */
   tallas: Tallas;
 }
+
+export interface Tecnico extends DatosFicha {
+  id: TecnicoId;
+}
+
+/** Campo obligatorio de la ficha que puede faltar (alertas de RRHH). */
+export type CampoFicha = "rut" | "telefono" | "email" | "contactoEmergencia" | "calzado" | "ropa";
 
 /** Indicadores derivados de un ingreso a la fecha de corte (función derive() del prototipo). */
 export interface ResumenIngreso {
@@ -431,6 +472,8 @@ export type TipoEventoSolicitud =
   | "faltante_marcado"
   | "faltante_resuelto"
   | "linea_entregada"
+  /** v2: RRHH cambió tallas o cargo y se recalcularon los ítems de la línea. */
+  | "linea_actualizada"
   | "comentario";
 
 /** Entrada de bitácora de una solicitud. Inmutable. */
@@ -580,7 +623,8 @@ export interface Contexto {
   feriados: ISODate[];
 }
 
-export type Rol = "jefatura" | "logistica";
+/** Vista con la que se opera. Cada una tiene su portada y su persona por defecto. */
+export type Rol = "jefatura" | "logistica" | "rrhh" | "capacitacion";
 
 /** Sesión local (sin autenticación en esta etapa). */
 export interface Sesion {
@@ -601,4 +645,68 @@ export interface FiltrosJefatura {
   /** Área con tareas vencidas o por vencer. */
   areaId: AreaId | "";
   q: string;
+}
+
+/* ------------------------------------------------------------------ */
+/* RRHH: etapas de la orden de ingreso                                 */
+/* ------------------------------------------------------------------ */
+
+/**
+ * Etapa de la orden de ingreso desde la mirada de RRHH (domain/rrhh.ts → etapaRrhh), en orden:
+ * preocupacional = examen sin aprobar · preaviso = pre-aviso emitido, falta firmar contrato ·
+ * contrato = contrato firmado, las áreas aún preparan (quedan tareas con plazo ≤ D abiertas) ·
+ * listo_dia_d = todo lo previo al Día D cerrado · ingresado = llegó el Día D · cancelado.
+ */
+export type EtapaRrhh = "preocupacional" | "preaviso" | "contrato" | "listo_dia_d" | "ingresado" | "cancelado";
+
+/* ------------------------------------------------------------------ */
+/* Capacitación: sesiones de curso y asistencia                        */
+/* ------------------------------------------------------------------ */
+
+/** Tareas de Capacitación que son cursos con sesión (esCurso = true). */
+export type CursoId = Extract<TareaDefId, "achs" | "caemOn" | "facil" | "caemPr">;
+
+export type ModalidadCurso = "presencial" | "online";
+
+/**
+ * Asistencia de un técnico a una sesión.
+ * inscrito = citado, aún sin registrar · asistio = asistió, sin resultado · aprobado = cierra la tarea del
+ * curso con la fecha de la sesión · reprobado / ausente = debe reprogramarse · reprogramado = se movió a
+ * otra sesión (ver reprogramadaA).
+ * "Vigente" = inscrito | asistio | aprobado: a lo más una por técnico y curso entre todas las sesiones.
+ */
+export type EstadoAsistencia = "inscrito" | "asistio" | "aprobado" | "reprobado" | "ausente" | "reprogramado";
+
+export interface AsistenciaCurso {
+  ingresoId: IngresoId;
+  estado: EstadoAsistencia;
+  /** Nota chilena 1,0–7,0 (opcional). */
+  nota?: number;
+  /** Motivo de ausencia, reprobación o reprogramación. */
+  motivo?: string;
+  /** Solo en "reprogramado": sesión a la que se movió. */
+  reprogramadaA?: SesionCursoId;
+}
+
+/**
+ * Sesión de un curso para un grupo de ingreso. Los técnicos de ingresos cancelados no aparecen en
+ * `inscritos` (sus asistencias quedan excluidas, igual que sus tareas quedan anuladas).
+ */
+export interface SesionCurso {
+  id: SesionCursoId;
+  cursoId: CursoId;
+  /** Grupo para el que se programó (puede recibir técnicos reprogramados de otros grupos). */
+  grupoId: GrupoId;
+  fecha: ISODate;
+  /** "09:00". */
+  horaInicio: string;
+  horaFin: string;
+  lugar: string;
+  modalidad: ModalidadCurso;
+  /** Relator interno; sin valor = relator externo (p. ej. ACHS) o curso en línea. */
+  relatorId?: PersonaId;
+  /** Persona a cargo de los técnicos (Capacitación). */
+  encargadoId: PersonaId;
+  cupo: number;
+  inscritos: AsistenciaCurso[];
 }

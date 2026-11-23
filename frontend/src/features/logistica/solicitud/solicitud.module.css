@@ -6,9 +6,9 @@
 .volver:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; border-radius: 2px; }
 
 /* Encabezado */
-.encabezado { padding: 16px; display: grid; gap: 14px; }
+.encabezado { padding: 18px 20px; display: grid; gap: 14px; }
 .titulo { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
-.titulo h1 { margin: 0; font-size: 22px; font-weight: 700; color: var(--fg); letter-spacing: -0.01em; text-wrap: balance; }
+.titulo h1 { margin: 0; font-size: var(--t-xl); font-weight: 600; color: var(--fg); letter-spacing: -0.01em; text-wrap: balance; }
 .titulo :global(.mono) { color: var(--fg-2); }
 .encabezado > :global(.sub) { margin: -10px 0 0; font-size: 13px; }
 .modalidad { font-size: 11px; text-transform: uppercase; letter-spacing: .05em; color: var(--muted); border: 1px solid var(--line-strong); border-radius: var(--r-pill); padding: 0 8px; font-weight: 600; }
@@ -23,25 +23,25 @@
 .anulada { margin: 0; color: var(--muted); }
 
 /* Error de acción */
-.error { display: flex; justify-content: space-between; align-items: start; gap: 12px; padding: 10px 14px; border: 0; border-radius: var(--r-lg); background: var(--crit-soft); color: var(--crit-ink); font-weight: 500; }
+.error { display: flex; justify-content: space-between; align-items: start; gap: 12px; padding: 10px 14px; border: 1px solid var(--crit-soft); border-radius: var(--r); background: var(--crit-soft); color: var(--crit-ink); font-weight: 500; }
 .error :global(.btn.link) { color: var(--crit-ink); flex: none; }
 
 /* Acción principal */
-.accion { display: flex; justify-content: space-between; align-items: center; gap: 16px 24px; padding: 16px; flex-wrap: wrap; }
+.accion { display: flex; justify-content: space-between; align-items: center; gap: 16px 24px; padding: 18px 20px; flex-wrap: wrap; }
 .accionTexto { flex: 1 1 320px; min-width: 0; }
-.accionTexto h2 { margin: 0 0 4px; font-size: 12px; text-transform: uppercase; letter-spacing: .08em; color: var(--c-rosa); font-weight: 700; }
+.accionTexto h2 { margin: 0 0 4px; font-size: 11px; text-transform: uppercase; letter-spacing: .08em; color: var(--accent-ink); font-weight: 600; }
 .accionTexto p { margin: 0; color: var(--fg-2); }
 .accionTexto .nota { margin-top: 6px; color: var(--warn-ink); font-size: 13px; }
 .accionBotones { display: flex; flex-direction: column; align-items: stretch; gap: 8px; flex: 0 1 300px; min-width: 0; }
-.botonGrande { height: 44px; font-size: 15px; padding: 0 22px; border-radius: var(--r-pill); }
+.botonGrande { height: 42px; font-size: 14.5px; padding: 0 20px; border-radius: var(--r); }
 .accionBotones :global(.btn) { white-space: normal; line-height: 1.2; }
 .secundarias { display: flex; gap: 16px; justify-content: center; flex-wrap: wrap; }
 
 /* Alternar Qué preparar / Por técnico */
-.alternar { display: inline-flex; gap: 2px; padding: 3px; border: 0; border-radius: var(--r-pill); background: var(--surface-2); align-self: center; }
-.alternar button { height: 30px; padding: 0 14px; border: 0; border-radius: var(--r-pill); background: transparent; color: var(--fg-2); cursor: pointer; font-size: 13px; white-space: nowrap; }
-.alternar button:hover { color: var(--fg); }
-.alternar button[aria-pressed="true"] { background: var(--grad-boton); color: var(--on-grad); font-weight: 600; box-shadow: var(--brillo-rosa); }
+.alternar { display: inline-flex; gap: 2px; padding: 3px; border: 0; border-radius: var(--r); background: var(--surface-3); align-self: center; }
+.alternar button { height: 30px; padding: 0 14px; border: 0; border-radius: 6px; background: transparent; color: var(--fg-2); cursor: pointer; font-size: 13px; white-space: nowrap; }
+.alternar button:hover { color: var(--fg); background: var(--surface-2); }
+.alternar button[aria-pressed="true"] { background: var(--surface); color: var(--fg); font-weight: 600; box-shadow: var(--sombra-panel); }
 .alternar button:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
 .pista { margin: 10px 16px 0; color: var(--warn-ink); font-size: 13px; }
 .seccion { padding-top: 10px; }
@@ -69,7 +69,7 @@
 .historial { display: grid; gap: 16px; }
 .comentar { display: flex; gap: 10px; align-items: end; flex-wrap: wrap; }
 .comentar :global(.field) { flex: 1 1 320px; }
-.comentar textarea, .dialogo textarea { width: 100%; border: 1px solid var(--line-strong); background: var(--surface-2); color: var(--fg); border-radius: var(--r); padding: 8px 10px; font: inherit; resize: vertical; }
+.comentar textarea, .dialogo textarea { width: 100%; border: 1px solid var(--line-strong); background: var(--surface); color: var(--fg); border-radius: var(--r); padding: 8px 10px; font: inherit; resize: vertical; }
 .comentar textarea:focus-visible, .dialogo textarea:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
 .eventos { list-style: none; margin: 0; padding: 0; }
 .eventos li { display: grid; grid-template-columns: 110px minmax(0, 1fr); gap: 12px; padding: 8px 0; border-bottom: 1px solid var(--line); }
@@ -78,7 +78,7 @@
 .comentario span { font-style: italic; color: var(--fg-2); }
 
 /* Diálogo de faltante */
-.dialogo { border: 0; border-radius: var(--r-lg); box-shadow: var(--sombra-flotante); padding: 0; background: var(--surface); color: var(--fg); width: min(440px, calc(100vw - 32px)); }
+.dialogo { border: 1px solid var(--line); border-radius: var(--r-lg); box-shadow: var(--sombra-flotante); padding: 0; background: var(--surface); color: var(--fg); width: min(440px, calc(100vw - 32px)); }
 .dialogo::backdrop { background: var(--scrim); backdrop-filter: blur(2px); }
 .dialogoCuerpo { padding: 18px 20px; display: grid; gap: 12px; }
 .dialogoCuerpo h2 { margin: 0; font-size: 16px; font-weight: 600; }

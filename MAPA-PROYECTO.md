@@ -12,6 +12,12 @@
 
 ---
 
+![Flujo de funcionamiento de Traza Ingresos](FLUJO-TRAZA-INGRESOS.png)
+
+*Flujo con el alcance ya cerrado. Los plazos son propuestas sin medir.*
+
+---
+
 ## 0. Diagnóstico: dónde estamos realmente
 
 Antes de dibujar nada, conviene corregir la percepción de partida.
@@ -353,6 +359,7 @@ Documentación de detalle (no duplicar en este archivo):
 | Prototipo visual aprobado | `panel-jefatura.html` |
 | Alcance cerrado y flujo de 15 tareas | [`ALCANCE.md`](ALCANCE.md) |
 | Planilla para medir `M` | [`MEDICION-M.xlsx`](MEDICION-M.xlsx) |
+| Imagen del flujo de funcionamiento | `FLUJO-TRAZA-INGRESOS.png` |
 | Guía de sesiones y supuestos por área | [`VALIDACION-AREAS.md`](VALIDACION-AREAS.md) |
 | Contrato de tipos y servicios | `frontend/src/domain/types.ts` · `frontend/src/services/api.ts` |
 

@@ -1,10 +1,10 @@
 import { useId } from "react";
 
 export interface IdsGraficos {
-  area: string;      // degradado vertical --graf-1 (.42) → --c-morado (.02): área bajo la serie principal
-  areaRosa: string;  // degradado vertical --graf-2 (.28) → --c-morado (0): área de la serie secundaria
+  area: string;      // degradado vertical --graf-1 (opacidad --graf-area) → transparente: área bajo la serie principal
+  areaRosa: string;  // degradado vertical --graf-2 (opacidad --graf-area-2) → transparente: área de la serie secundaria
   anillo: string;    // degradado diagonal --c-magenta → --c-violeta
-  burbuja: string;   // degradado horizontal --grad-rosa-a → --grad-rosa-b
+  burbuja: string;   // relleno plano --btn-primario (vía --grad-rosa-a/b)
   brillo: string;    // filtro de brillo (desenfoque + original)
 }
 
@@ -20,12 +20,12 @@ export function DefsGraficos({ ids }: { ids: IdsGraficos }) {
   return (
     <defs>
       <linearGradient id={ids.area} x1="0" y1="0" x2="0" y2="1">
-        <stop offset="0" style={{ stopColor: "var(--graf-1)", stopOpacity: 0.42 }} />
-        <stop offset="1" style={{ stopColor: "var(--c-morado)", stopOpacity: 0.02 }} />
+        <stop offset="0" style={{ stopColor: "var(--graf-1)", stopOpacity: "var(--graf-area)" }} />
+        <stop offset="1" style={{ stopColor: "var(--graf-1)", stopOpacity: 0 }} />
       </linearGradient>
       <linearGradient id={ids.areaRosa} x1="0" y1="0" x2="0" y2="1">
-        <stop offset="0" style={{ stopColor: "var(--graf-2)", stopOpacity: 0.28 }} />
-        <stop offset="1" style={{ stopColor: "var(--c-morado)", stopOpacity: 0 }} />
+        <stop offset="0" style={{ stopColor: "var(--graf-2)", stopOpacity: "var(--graf-area-2)" }} />
+        <stop offset="1" style={{ stopColor: "var(--graf-2)", stopOpacity: 0 }} />
       </linearGradient>
       <linearGradient id={ids.anillo} x1="0" y1="0" x2="1" y2="1">
         <stop offset="0" style={{ stopColor: "var(--c-magenta)" }} />
