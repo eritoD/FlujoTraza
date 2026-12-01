@@ -7,13 +7,13 @@
  */
 import { createContext, Suspense, useContext, useEffect, useState, type ReactNode } from "react";
 import { createPortal } from "react-dom";
-import { Outlet, useLocation, useNavigate } from "react-router-dom";
+import { Link, Outlet, useLocation, useNavigate } from "react-router-dom";
 import { EstadoCarga } from "@/components/EstadoCarga";
 import { AREA_DE_ROL } from "@/domain/constantes";
 import { fmtLargo } from "@/domain/fechas";
 import type { Rol } from "@/domain/types";
 import { IndicadorAvisos } from "@/features/avisos/IndicadorAvisos";
-import { useContexto } from "@/services/queries";
+import { useAcreditacion, useContexto } from "@/services/queries";
 import css from "./AppShell.module.css";
 import { portadaDe, rolDeRuta, useSesion } from "./SesionContext";
 import { SelectorTema } from "./tema";
@@ -23,6 +23,9 @@ const BAJADA: Record<Rol, string> = {
   rrhh: "RRHH · Personas y órdenes de ingreso",
   capacitacion: "Capacitación · Cursos de inducción",
   logistica: "Logística · Solicitudes de bodega",
+  acreditacion: "Acreditación · Ingresos y ventanas de folio",
+  ti: "TI · Correo y alta en sistema",
+  flota: "Flota · Coordinación de ingresos",
 };
 
 /** Opciones del selector "Vista", en orden. */
@@ -31,6 +34,9 @@ const VISTAS: { rol: Rol; texto: string }[] = [
   { rol: "rrhh", texto: "RRHH" },
   { rol: "capacitacion", texto: "Capacitación" },
   { rol: "logistica", texto: "Logística / Bodega" },
+  { rol: "acreditacion", texto: "Acreditación" },
+  { rol: "ti", texto: "TI / Soporte" },
+  { rol: "flota", texto: "Flota" },
 ];
 
 const SlotPestanas = createContext<HTMLElement | null>(null);
@@ -97,6 +103,10 @@ export function AppShell() {
             Secciones
           </h2>
           <div ref={setSlot} className={css.slot} />
+          <nav className="tabs" aria-label="Coordinación de ingresos">
+            {rol === "acreditacion" && <Link to="/acreditacion">Casos y calendario</Link>}
+            <PreavisosLink rol={rol} actual={pathname === "/preavisos"} />
+          </nav>
         </section>
 
         {personasArea.length ? (
@@ -152,6 +162,16 @@ export function AppShell() {
       </div>
     </div>
   );
+}
+
+function PreavisosLink({ rol, actual }: { rol: Rol; actual: boolean }) {
+  const { data } = useAcreditacion();
+  const area = AREA_DE_ROL[rol] ?? "proyectos";
+  const pendientes = new Set(data?.avisos.filter((a) => a.areaId === area &&
+    data.casos.some((c) => c.id === a.casoId && !c.cancelado && c.estadoFolio !== "acreditado")).map((a) => a.casoId)).size;
+  return <Link to="/preavisos" aria-current={actual ? "page" : undefined}>
+    Preavisos y compromisos{pendientes > 0 ? ` (${pendientes})` : ""}
+  </Link>;
 }
 
 /* Íconos decorativos de los encabezados de sección (trazo en currentColor). */

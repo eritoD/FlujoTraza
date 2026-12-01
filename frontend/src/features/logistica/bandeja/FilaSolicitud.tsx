@@ -1,11 +1,11 @@
 import { Link } from "react-router-dom";
 import { Boton } from "@/components/Boton";
 import { EstadoSolicitud } from "@/components/logistica/EstadoSolicitud";
-import { MarcaFaltaStock } from "@/components/logistica/MarcaFaltaStock";
 import { PlazoSolicitud } from "@/components/logistica/PlazoSolicitud";
 import { TIPO_SOLICITUD } from "@/domain/constantes";
+import { textoFrente } from "@/domain/frentes";
 import type { Contexto, PersonaId, Solicitud } from "@/domain/types";
-import { lineasActivas, nombreGrupo, nombrePersona, nombreProyecto, plural, resumenQueSePide, textoEspera } from "../solicitud/apoyo";
+import { lineasActivas, nombreGrupo, nombrePersona, nombreProyecto, plural, resumenQueSePide } from "../solicitud/apoyo";
 import { sePuedeTomar } from "./vistas";
 import css from "./bandeja.module.css";
 
@@ -27,7 +27,6 @@ export function FilaSolicitud({ s, contexto, personaId, onAbrir, onTomar, tomand
   const puedeTomar = sePuedeTomar(s);
   const responsable = s.responsableId ? nombrePersona(contexto, s.responsableId) : null;
   const esMia = s.responsableId === personaId;
-  const espera = s.enEspera ? textoEspera(activas.find((l) => l.bloqueadaPor.length)?.bloqueadaPor ?? []) : "";
   const titulo = `${s.folio}, ${TIPO_SOLICITUD[s.tipo].nombre}, ${s.plazo.texto}`;
 
   return (
@@ -47,7 +46,6 @@ export function FilaSolicitud({ s, contexto, personaId, onAbrir, onTomar, tomand
         <div className={css.linea1}>
           <b>{TIPO_SOLICITUD[s.tipo].nombre}</b>
           <span className={css.modalidad}>{unitaria ? "Unitaria" : "Grupal"}</span>
-          {s.faltaStock ? <MarcaFaltaStock /> : null}
         </div>
         <div className="sub">
           {resumenQueSePide(s)} · <span className="mono">{s.folio}</span>
@@ -72,7 +70,15 @@ export function FilaSolicitud({ s, contexto, personaId, onAbrir, onTomar, tomand
         <div className={responsable ? "sub" : `sub ${css.sinTomar}`}>
           {responsable ? `Tomada por ${esMia ? "usted" : responsable}` : "Sin tomar"}
         </div>
-        {espera ? <div className="sub">{espera}</div> : null}
+        {unitaria ? activas[0] && <div className="sub">{textoFrente(activas[0])}</div> : (
+          <details className="sub" onClick={(e) => e.stopPropagation()}>
+            <summary>Avance por técnico</summary>
+            <ul>{activas.map((l) => <li key={l.id}>
+              <Link to={`/logistica/solicitudes/${encodeURIComponent(s.id)}?tecnico=${encodeURIComponent(l.ingresoId)}`}>{l.tecnico.nombre}</Link>
+              {" · "}{textoFrente(l)}
+            </li>)}</ul>
+          </details>
+        )}
       </td>
       <td className={css.cAccion}>
         {puedeTomar ? (

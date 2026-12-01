@@ -20,10 +20,11 @@ const SeguimientoPage = lazy(() => import("@/features/jefatura/seguimiento/Segui
 const GruposPage = lazy(() => import("@/features/jefatura/grupos/GruposPage"));
 const BandejaPage = lazy(() => import("@/features/logistica/bandeja/BandejaPage"));
 const SolicitudPage = lazy(() => import("@/features/logistica/solicitud/SolicitudPage"));
-const CatastroPage = lazy(() => import("@/features/logistica/catastro/CatastroPage"));
+const ImportarEntregasPage = lazy(() => import("@/features/logistica/entregas/ImportarEntregasPage"));
 const PipelinePage = lazy(() => import("@/features/rrhh/PipelinePage"));
-const NuevoIngresoPage = lazy(() => import("@/features/rrhh/NuevoIngresoPage"));
 const PersonaPage = lazy(() => import("@/features/rrhh/PersonaPage"));
+const AcreditacionPage = lazy(() => import("@/features/acreditacion/AcreditacionPage"));
+const PreavisosPage = lazy(() => import("@/features/coordinacion/PreavisosPage"));
 const CumplimientoRrhhPage = lazy(() => import("@/features/rrhh/CumplimientoRrhhPage"));
 const AgendaPage = lazy(() => import("@/features/capacitacion/AgendaPage"));
 const SesionPage = lazy(() => import("@/features/capacitacion/SesionPage"));
@@ -74,7 +75,8 @@ export const router = createBrowserRouter([
           { index: true, element: <RedirigirA ruta="/logistica/bandeja" /> },
           { path: "bandeja", element: <BandejaPage /> },
           { path: "solicitudes/:id", element: <SolicitudPage modo="gestion" /> },
-          { path: "catastro", element: <CatastroPage /> },
+          { path: "catastro", element: <Navigate to="/logistica/bandeja?modo=tecnicos" replace /> },
+          { path: "importar-entregas", element: <ImportarEntregasPage /> },
         ],
       },
       {
@@ -83,7 +85,7 @@ export const router = createBrowserRouter([
         children: [
           { index: true, element: <RedirigirA ruta="/rrhh/pipeline" /> },
           { path: "pipeline", element: <PipelinePage /> },
-          { path: "nuevo", element: <NuevoIngresoPage /> },
+          { path: "nuevo", element: <Navigate to="/acreditacion" replace /> },
           { path: "personas/:ingresoId", element: <PersonaPage /> },
           { path: "cumplimiento", element: <CumplimientoRrhhPage /> },
         ],
@@ -99,6 +101,10 @@ export const router = createBrowserRouter([
           { path: "cumplimiento", element: <CumplimientoCapacitacionPage /> },
         ],
       },
+      { path: "acreditacion", element: <AcreditacionPage /> },
+      { path: "preavisos", element: <PreavisosPage /> },
+      { path: "ti", element: <PreavisosPage area="ti" /> },
+      { path: "flota", element: <PreavisosPage area="flota" /> },
       { path: "*", element: <NoEncontrado /> },
     ],
   },

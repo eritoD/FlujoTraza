@@ -12,7 +12,6 @@ import { crearMockApi } from "../mockApi";
 const HOY = "2026-11-12";
 const rrhh = { personaId: "daniela-rojas" };
 const cap = { personaId: "marcela-fuentes" };
-const bodega = { personaId: "jorge-munoz" };
 
 const nuevo = (cambios: Partial<NuevoIngresoInput> = {}): NuevoIngresoInput & { personaId: string } => ({
   tecnico: {
@@ -130,7 +129,7 @@ describe("crearIngreso", () => {
 });
 
 describe("ficha y tallas por definir", () => {
-  it("sin tallas el EPP queda por definir, no entra al catastro y no se reserva; al completar se recalcula", async () => {
+  it("sin tallas la asignación EPP queda por definir; al completar la ficha se recalcula", async () => {
     const api = crearMockApi();
     const t = nuevo().tecnico;
     const i = await api.crearIngreso(nuevo({ tecnico: { nombre: t.nombre, rut: t.rut, cargo: t.cargo } }));
@@ -141,15 +140,6 @@ describe("ficha y tallas por definir", () => {
     expect(zapatos).toMatchObject({ talla: "por definir", skuId: "zapatos-seguridad:por-definir" });
     expect((await api.getCatastro()).filas.some((f) => f.skuId.endsWith(":por-definir"))).toBe(false);
 
-    await api.tomarSolicitud(epp.id, bodega);
-    const err = await api.actualizarItems(epp.id, { ...bodega, itemIds: [zapatos.id], estado: "reservado" }).catch((e) => e);
-    expect(err.codigo).toBe("validacion");
-    expect(err.message).toMatch(/talla/);
-
-    const casco = epp.lineas[0].items.find((x) => x.itemId === "casco")!;
-    await api.ajustarStock("casco", { ...bodega, enBodega: 99 });
-    await api.actualizarItems(epp.id, { ...bodega, itemIds: [casco.id], estado: "reservado" });
-
     const act = await api.actualizarTecnico(i.id, { ...rrhh, tallas: { calzado: 41, ropa: "M" }, telefono: "+56 9 5555 6666" });
     expect(act.tecnico.tallas).toEqual({ calzado: 41, ropa: "M" });
     expect(act.tecnico.telefono).toBe("+56 9 5555 6666");
@@ -157,7 +147,7 @@ describe("ficha y tallas por definir", () => {
     const items = d.lineas[0].items;
     expect(items.find((x) => x.itemId === "zapatos-seguridad")!.skuId).toBe("zapatos-seguridad:41");
     expect(items.find((x) => x.itemId === "ropa-trabajo")!.skuId).toBe("ropa-trabajo:M");
-    expect(items.find((x) => x.itemId === "casco")!.estado).toBe("reservado"); // lo que no cambia conserva su estado
+    expect(items.find((x) => x.itemId === "casco")!.estado).toBe("pendiente");
     expect(d.lineas[0].tecnico.tallas.calzado).toBe(41);
     expect(d.historial[0].tipo).toBe("linea_actualizada");
     expect((await api.getCatastro()).filas.some((f) => f.skuId === "zapatos-seguridad:41")).toBe(true);
@@ -388,25 +378,15 @@ describe("correcciones de la revisión (commit 0e3fdde)", () => {
     expect((await api.getIngreso(i.id)).tareas.contrato.cerradaEl).toBeNull();
   });
 
-  it("2. tallas de ficha sin SKU en bodega crean el SKU con stock 0: aparece como faltante y se puede ajustar y reservar", async () => {
+  it("2. tallas de ficha sin SKU en bodega actualizan la asignación sin crear existencias", async () => {
     const api = crearMockApi();
+    const stock = structuredClone(api.store.stock);
     const i = await api.crearIngreso(nuevo({ tecnico: { ...nuevo().tecnico, tallas: { calzado: 35, ropa: "XXL" } } }));
-    const c = await api.getCatastro();
-    const zap = c.filas.find((f) => f.skuId === "zapatos-seguridad:35")!;
-    expect(zap).toMatchObject({ enBodega: 0, faltante: 1, aComprar: 1 });
-    expect(c.filas.some((f) => f.skuId === "ropa-trabajo:XXL")).toBe(true);
-    await api.ajustarStock("zapatos-seguridad:35", { ...bodega, enBodega: 2 });
     const epp = (await api.listSolicitudes({ ingresoId: i.id, tipo: "epp" }))[0];
-    await api.tomarSolicitud(epp.id, bodega);
-    const item = epp.lineas[0].items.find((x) => x.skuId === "zapatos-seguridad:35")!;
-    const d = await api.actualizarItems(epp.id, { ...bodega, itemIds: [item.id], estado: "reservado" });
-    expect(d.lineas[0].items.find((x) => x.id === item.id)!.estado).toBe("reservado");
-    // actualizarTecnico también crea el SKU; ajustarStock acepta SKU válidos del catálogo y rechaza los inventados.
+    expect(epp.lineas[0].items.map((x) => x.skuId)).toContain("zapatos-seguridad:35");
     await api.actualizarTecnico(i.id, { ...rrhh, tallas: { calzado: 47, ropa: "XXL" } });
-    expect(api.store.stock.has("zapatos-seguridad:47")).toBe(true);
-    expect((await api.ajustarStock("chaleco-reflectante:XXL", { ...bodega, enCompra: 3 })).enCompra).toBe(3);
-    expect(await codigo(api.ajustarStock("zapatos-seguridad:99", { ...bodega, enBodega: 1 }))).toBe("no_encontrado");
-    expect(await codigo(api.ajustarStock("cuenta-suite", { ...bodega, enBodega: 1 }))).toBe("no_encontrado");
+    expect((await api.getSolicitud(epp.id)).lineas[0].items.map((x) => x.skuId)).toContain("zapatos-seguridad:47");
+    expect(api.store.stock).toEqual(stock);
   });
 
   it("3. un ingreso cancelado no ocupa cupo", async () => {

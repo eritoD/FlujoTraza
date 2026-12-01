@@ -2,7 +2,7 @@
  * Sesión local (sin autenticación en esta etapa): rol y persona con la que se opera.
  * Persiste en localStorage ("traza.sesion"). Si el almacenamiento no está disponible, funciona igual en memoria.
  *
- * v2: cuatro roles. Cada rol recuerda su propia persona ("Operando como"); al cambiar de rol se usa la
+ * Cada rol recuerda su propia persona ("Operando como"); al cambiar de rol se usa la
  * recordada o, si no hay, la persona por defecto del rol (PERSONA_POR_DEFECTO).
  */
 import { createContext, useCallback, useContext, useMemo, useState, type ReactNode } from "react";
@@ -10,7 +10,7 @@ import type { PersonaId, Rol, Sesion } from "@/domain/types";
 
 const CLAVE = "traza.sesion";
 
-const ROLES: Rol[] = ["jefatura", "rrhh", "capacitacion", "logistica"];
+const ROLES: Rol[] = ["jefatura", "rrhh", "capacitacion", "logistica", "acreditacion", "ti", "flota"];
 
 /** Persona con la que opera cada rol mientras no se elija otra (datos de ejemplo). */
 export const PERSONA_POR_DEFECTO: Record<Rol, PersonaId> = {
@@ -18,6 +18,9 @@ export const PERSONA_POR_DEFECTO: Record<Rol, PersonaId> = {
   rrhh: "daniela-rojas",
   capacitacion: "marcela-fuentes",
   logistica: "jorge-munoz",
+  acreditacion: "paula-herrera",
+  ti: "felipe-contreras",
+  flota: "ricardo-soto",
 };
 
 /** Persona de bodega por defecto (Jorge Muñoz en los datos de ejemplo). */
@@ -121,6 +124,12 @@ export function portadaDe(rol: Rol): string {
       return "/capacitacion/agenda";
     case "jefatura":
       return "/jefatura/resumen";
+    case "acreditacion":
+      return "/acreditacion";
+    case "ti":
+      return "/ti";
+    case "flota":
+      return "/flota";
   }
 }
 

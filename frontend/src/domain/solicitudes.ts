@@ -12,6 +12,7 @@ import {
   TIPO_SOLICITUD,
 } from "./constantes";
 import { diasHabiles, fmt, sumarHabiles } from "./fechas";
+import { lineaHabilitada, motivosBloqueo, tareasBloqueantes } from "./frentes";
 import type {
   AccionSolicitud,
   Cargo,
@@ -41,7 +42,7 @@ import type {
 /* Hechos: lo que se guarda. El resto se deriva a la fecha de corte.   */
 /* ------------------------------------------------------------------ */
 
-export type LineaHechos = Omit<LineaSolicitud, "estado" | "bloqueadaPor">;
+export type LineaHechos = Omit<LineaSolicitud, "estado" | "bloqueadaPor" | "bloqueos">;
 
 export interface SolicitudHechos
   extends Omit<Solicitud, "modalidad" | "plazo" | "faltaStock" | "enEspera" | "contadores" | "descripcion" | "lineas"> {
@@ -174,13 +175,16 @@ export function derivarSolicitud(
   const lineas: LineaSolicitud[] = h.lineas.map((l) => {
     const ing = ingresos.get(l.ingresoId);
     const estado = estadoLinea(l, Boolean(ing?.cancelado));
-    const bloqueadaPor = estado === "pendiente" || estado === "lista" ? bloqueoLinea(l.tareaDefId, ing) : [];
+    const abiertaLinea = estado === "pendiente" || estado === "lista";
+    const bloqueos = abiertaLinea ? motivosBloqueo(h.tipo, ing) : [];
+    const bloqueadaPor = tareasBloqueantes(bloqueos);
     return {
       ...l,
       tecnico: { ...l.tecnico, tallas: { ...l.tecnico.tallas } },
       items: l.items.map((i) => ({ ...i })),
       estado,
       bloqueadaPor,
+      bloqueos,
     };
   });
   const activas = lineas.filter((l) => l.estado !== "anulada");
@@ -189,7 +193,7 @@ export function derivarSolicitud(
     lineas: activas.length,
     lineasEntregadas: activas.filter((l) => l.estado === "entregada").length,
     lineasListas: activas.filter((l) => l.estado === "lista").length,
-    lineasBloqueadas: porEntregar.filter((l) => l.bloqueadaPor.length > 0).length,
+    lineasBloqueadas: porEntregar.filter((l) => l.bloqueos.length > 0).length,
     unidades: activas.reduce((s, l) => s + l.items.reduce((x, i) => x + i.cantidad, 0), 0),
     itemsFaltantes: activas.reduce((s, l) => s + l.items.filter((i) => i.estado === "faltante").length, 0),
   };
@@ -242,7 +246,7 @@ export function derivarSolicitud(
 
 /** Líneas que se pueden entregar ahora: lista y sin bloqueo. */
 export function lineasEntregables(s: Solicitud): LineaSolicitud[] {
-  return s.lineas.filter((l) => l.estado === "lista" && l.bloqueadaPor.length === 0);
+  return s.lineas.filter((l) => l.estado === "lista" && lineaHabilitada(l));
 }
 
 /** Ítems de líneas activas sin entregar que aún no están reservados. */
@@ -260,30 +264,15 @@ export function puedeLiberar(s: Solicitud): boolean {
   return (s.estado === "tomada" || s.estado === "en_preparacion") && s.contadores.lineasEntregadas === 0;
 }
 
-/** Acciones que la interfaz puede ofrecer (§5.3). */
+/** Acciones vigentes de seguimiento; las entregas de materiales se importan por separado. */
 export function accionesDisponibles(s: Solicitud): AccionSolicitud[] {
+  if (!estaAbierta(s.estado)) return [];
   const a: AccionSolicitud[] = [];
-  switch (s.estado) {
-    case "nueva":
-      if (!s.responsableId) a.push("tomar");
-      break;
-    case "tomada":
-      a.push("iniciar_preparacion");
-      if (puedeLiberar(s)) a.push("liberar");
-      break;
-    case "en_preparacion":
-      if (puedeMarcarLista(s)) a.push("marcar_lista");
-      if (lineasEntregables(s).length) a.push("entregar");
-      if (puedeLiberar(s)) a.push("liberar");
-      break;
-    case "lista":
-      if (lineasEntregables(s).length) a.push("entregar");
-      a.push("volver_a_preparacion");
-      break;
-    case "entregada":
-    case "anulada":
-      break;
-  }
+  if (s.estado === "nueva" && !s.responsableId) a.push("tomar");
+  if (s.responsableId && puedeLiberar(s)) a.push("liberar");
+  if (s.tipo === "suite" && s.lineas.some((l) =>
+    (l.estado === "pendiente" || l.estado === "lista") && lineaHabilitada(l)
+  )) a.push("entregar");
   return a;
 }
 

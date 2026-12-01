@@ -5,8 +5,6 @@
 import { asistenciaVigente, compararSesiones, esCursoId, esVigente } from "@/domain/capacitacion";
 import {
   CURSO_POR_ID,
-  TALLAS_CALZADO_FICHA,
-  TALLAS_ROPA_FICHA,
   TAREAS,
   TAREA_POR_ID,
   TIPOS_SOLICITUD,
@@ -35,11 +33,12 @@ import type {
   IngresoId,
   ItemSolicitud,
   SesionCurso,
-  Stock,
   TareaDefId,
   TipoSolicitud,
 } from "@/domain/types";
-import { ApiError, type Actor, type CambiosFicha, type IngresosApi } from "../api";
+import { ApiError, type Actor, type CambiosFicha, type IngresosApi, type NuevoIngresoInput } from "../api";
+import { cursoConSobrecosto } from "@/domain/acreditacion";
+import { crearOperacionesAcreditacion } from "./operacionesAcreditacion";
 import { idSesion, sesionPorDefecto } from "./generarCapacitacion";
 import { nombrePersona, type EventoNuevo } from "./generarLogistica";
 import { CATALOGO, DOTACIONES, ENCARGADOS_MOCK, responsableDe } from "./maestros";
@@ -51,11 +50,15 @@ export interface ApoyoMock {
   op<T>(fn: () => T): Promise<T>;
   validarActor(input: Actor | undefined): void;
   evento(e: Omit<EventoNuevo, "fecha">): EventoSolicitud;
+  /** Siembra casos de Acreditación de demostración (solo la app, nunca las pruebas). */
+  demoAcreditacion?: boolean;
 }
 
 export type OperacionesV2 = Pick<
   IngresosApi,
   | "crearIngreso"
+  | "getAcreditacion"
+  | "eventoAcreditacion"
   | "actualizarTecnico"
   | "cerrarTarea"
   | "cancelarIngreso"
@@ -72,7 +75,7 @@ function errorCampos(campos: ErroresCampos, mensaje = "Revisa los datos marcados
   return new ApiError("validacion", mensaje, { campos });
 }
 
-export function crearOperacionesV2({ store, op, validarActor, evento }: ApoyoMock): OperacionesV2 {
+export function crearOperacionesV2({ store, op, validarActor, evento, demoAcreditacion }: ApoyoMock): OperacionesV2 {
   const hoy = store.hoy;
   const feriados = store.contexto.feriados;
 
@@ -129,18 +132,9 @@ export function crearOperacionesV2({ store, op, validarActor, evento }: ApoyoMoc
         skuId,
         talla,
         cantidad: d.cantidad,
-        estado: item.controlaStock ? "pendiente" : "reservado",
+        estado: "pendiente",
       };
     });
-  }
-
-  /** Crea con stock 0 los SKU que aparecen por una talla nueva (p. ej. calzado 35): así salen como faltantes. */
-  function asegurarStock(items: readonly ItemSolicitud[]): void {
-    for (const i of items) {
-      if (store.stock.has(i.skuId)) continue;
-      const st = stockParaSku(i.skuId, hoy);
-      if (st) store.stock.set(i.skuId, st);
-    }
   }
 
   /** Línea de Logística para un ingreso nuevo: se suma a la solicitud abierta del grupo y proyecto, o crea una. */
@@ -185,7 +179,6 @@ export function crearOperacionesV2({ store, op, validarActor, evento }: ApoyoMoc
       entregadaPorId: null,
     };
     s.lineas.push(linea);
-    asegurarStock(linea.items);
     h.tareas[tareaDefId].solicitudId = s.id;
     h.tareas[tareaDefId].lineaId = lineaId;
     if (!nueva) {
@@ -208,7 +201,6 @@ export function crearOperacionesV2({ store, op, validarActor, evento }: ApoyoMoc
         const items = itemsPara(h, s.tipo, l.id, l.items);
         if (JSON.stringify(items.map((i) => [i.skuId, i.cantidad])) === antes) continue;
         l.items = items;
-        asegurarStock(items);
         evento({
           solicitudId: s.id, tipo: "linea_actualizada", autorId, lineaId: l.id,
           texto: `${quien} actualizó la ficha de ${h.tecnico.nombre}: se recalcularon sus ítems`,
@@ -254,7 +246,7 @@ export function crearOperacionesV2({ store, op, validarActor, evento }: ApoyoMoc
         s = sesionPorDefecto({ id, cursoId: def.id, grupoId: h.grupoId, fecha, encargadoId });
         store.sesionesHechos.set(id, s);
       }
-      s.inscritos.push({ ingresoId: h.id, estado: "inscrito" });
+      s.inscritos.push({ ingresoId: h.id, estado: "inscrito", ...(cursoConSobrecosto(hoy, s.fecha) ? { sobrecosto: true } : {}) });
     }
   }
 
@@ -303,9 +295,7 @@ export function crearOperacionesV2({ store, op, validarActor, evento }: ApoyoMoc
 
   /* ---------- RRHH ---------- */
 
-  const ops: OperacionesV2 = {
-    crearIngreso: (input) =>
-      op(() => {
+  function crearIngresoHecho(input: NuevoIngresoInput & Actor): Ingreso {
         validarActor(input);
         const errores = validarNuevoIngreso(input, {
           hoy, feriados, proyectos: store.contexto.proyectos, rutsVigentes: rutsVigentes(),
@@ -352,7 +342,19 @@ export function crearOperacionesV2({ store, op, validarActor, evento }: ApoyoMoc
         for (const tipo of TIPOS_SOLICITUD) agregarLinea(h, tipo);
         inscribirEnCursos(h);
         return derivado(h);
-      }),
+  }
+
+  const { tieneSeleccionVigente, ...acreditacion } = crearOperacionesAcreditacion({ store, op, validarActor, evento, demoAcreditacion }, crearIngresoHecho);
+  const ops: OperacionesV2 = {
+    ...acreditacion,
+    crearIngreso: (input) => op(() => {
+      validarActor(input);
+      const rut = normalizarRut(input.tecnico?.rut ?? "");
+      if (rut && tieneSeleccionVigente(rut)) {
+        throw new ApiError("conflicto", "Este RUT tiene una selección vigente. Acreditación debe confirmar el ingreso desde ese caso.");
+      }
+      return crearIngresoHecho(input);
+    }),
 
     actualizarTecnico: (ingresoId, input) =>
       op(() => {
@@ -381,12 +383,19 @@ export function crearOperacionesV2({ store, op, validarActor, evento }: ApoyoMoc
             solicitudId: h.tareas[def.id].solicitudId,
           });
         }
+        if (def.id === "contrato" && h.tecnico.preocupacional?.resultado !== "aprobado") {
+          throw new ApiError("validacion", "El preocupacional debe estar aprobado antes de firmar el contrato.");
+        }
+        if (def.id === "acred") throw new ApiError("validacion", "Confirma el resultado desde el caso de Acreditación.");
         const t = h.tareas[def.id];
         if (t.cerradaEl) throw new ApiError("transicion_invalida", `"${def.nombre}" ya está cerrada (${fmt(t.cerradaEl)}).`);
         const bloqueadaPor = derivado(h).tareas[def.id].bloqueadaPor;
         if (bloqueadaPor.length) {
           const nombres = bloqueadaPor.map((d) => TAREA_POR_ID[d].nombre).join(" y ");
           throw new ApiError("tarea_bloqueada", `"${def.nombre}" espera: ${nombres}.`, { bloqueadaPor });
+        }
+        if (def.id === "cuenta" && !store.contexto.personas.some((p) => p.id === input.personaId && p.areaId === "ti")) {
+          throw new ApiError("validacion", "Solo TI puede confirmar que el correo fue creado.");
         }
         if (esCursoId(def.id)) {
           const v = vigenteHechos(h.id, def.id);
@@ -651,21 +660,4 @@ export function crearOperacionesV2({ store, op, validarActor, evento }: ApoyoMoc
       }),
   };
   return ops;
-}
-
-/**
- * Stock vacío (0 en bodega, 0 en compra) para un SKU válido según el catálogo: ítem que controla stock y talla
- * admitida por la ficha (calzado 35–47, ropa S–XXL, o sin talla). null si el SKU no corresponde a nada.
- */
-export function stockParaSku(skuId: string, hoy: ISODate): Stock | null {
-  const [itemId, talla = null] = skuId.split(":") as [string, string?];
-  const item = CATALOGO.find((c) => c.id === itemId);
-  if (!item || !item.controlaStock) return null;
-  const valida =
-    item.tipoTalla === "ninguna"
-      ? talla === null
-      : item.tipoTalla === "calzado"
-        ? talla !== null && TALLAS_CALZADO_FICHA.map(String).includes(talla)
-        : talla !== null && (TALLAS_ROPA_FICHA as string[]).includes(talla);
-  return valida ? { skuId, itemId, talla, enBodega: 0, enCompra: 0, actualizadoEl: hoy } : null;
 }

@@ -38,8 +38,8 @@ describe("acciones disponibles", () => {
   it("según estado", () => {
     const de = (e: string) => sols.find((s) => s.estado === e)!;
     expect(accionesDisponibles(de("nueva"))).toEqual(["tomar"]);
-    expect(accionesDisponibles(de("tomada"))).toContain("iniciar_preparacion");
-    expect(accionesDisponibles(de("lista"))).toContain("volver_a_preparacion");
+    expect(accionesDisponibles(de("tomada"))).not.toContain("iniciar_preparacion");
+    expect(accionesDisponibles(de("lista"))).not.toContain("volver_a_preparacion");
     expect(accionesDisponibles(de("entregada"))).toEqual([]);
   });
 });

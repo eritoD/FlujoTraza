@@ -54,7 +54,7 @@ export const TAREAS: TareaDef[] = [
   { id: "caemPr", areaId: "capacitacion", nombre: "CAEM práctico", corto: "CAEM pr.", offset: 4, deps: ["epp", "caemOn"], esCurso: true },
   { id: "epp", areaId: "logistica", nombre: "EPP por talla", corto: "EPP", offset: -1, deps: [], esCurso: false, solicitudTipo: "epp" },
   { id: "suite", areaId: "logistica", nombre: "Cuenta Suite", corto: "Suite", offset: 0, deps: ["cuenta"], esCurso: false, solicitudTipo: "suite" },
-  { id: "herr", areaId: "logistica", nombre: "Entrega de herramientas", corto: "Herram.", offset: 5, deps: ["caemPr"], esCurso: false, solicitudTipo: "herramientas" },
+  { id: "herr", areaId: "logistica", nombre: "Entrega de herramientas", corto: "Herram.", offset: 5, deps: ["epp", "caemPr"], esCurso: false, solicitudTipo: "herramientas" },
   { id: "cuenta", areaId: "ti", nombre: "Cuenta y correo", corto: "Cuenta", offset: -1, deps: ["contrato"], esCurso: false },
   { id: "cel", areaId: "ti", nombre: "Entrega de celular", corto: "Celular", offset: 5, deps: ["caemPr"], esCurso: false },
   { id: "reserva", areaId: "flota", nombre: "Reserva de camioneta", corto: "Reserva", offset: 2, deps: [], esCurso: false },
@@ -196,6 +196,9 @@ export const AREA_DE_ROL: Record<Rol, AreaId | null> = {
   rrhh: "rrhh",
   capacitacion: "capacitacion",
   logistica: "logistica",
+  acreditacion: "acreditacion",
+  ti: "ti",
+  flota: "flota",
 };
 
 /* ---------- RRHH ---------- */

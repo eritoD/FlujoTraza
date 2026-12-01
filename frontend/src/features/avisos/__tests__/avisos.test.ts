@@ -38,7 +38,8 @@ describe("datos del bloque y de la ficha", () => {
     const solicitud = (await api.listSolicitudes({ tipo: "epp", estados: ["nueva"] })).find((s) => s.modalidad === "grupal")!;
     const tomada = await api.tomarSolicitud(solicitud.id, actor);
     const [linea, otra] = tomada.lineas;
-    await api.actualizarItems(tomada.id, { ...actor, itemIds: [linea.items[0].id], estado: "faltante", nota: "Llega el 18 nov" });
+    // Hecho histórico en el snapshot; el aplicativo externo es dueño del stock.
+    Object.assign(api.store.solicitudesHechos.get(tomada.id)!.lineas[0].items[0], { estado: "faltante", nota: "Llega el 18 nov" });
     const propias = await api.listSolicitudes({ ingresoId: linea.ingresoId });
     expect(new Set(propias.map((s) => s.tipo))).toEqual(new Set(["epp", "suite", "herramientas"]));
     expect(propias.flatMap((s) => s.lineas.filter((l) => l.ingresoId === linea.ingresoId).flatMap((l) => l.items)).filter((i) => i.estado === "faltante")[0].nota).toBe("Llega el 18 nov");

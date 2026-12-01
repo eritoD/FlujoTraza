@@ -64,7 +64,7 @@ describe("renderizado de las integraciones del paquete D", () => {
     const base = (await api.listSolicitudes({ tipo: "epp", estados: ["nueva"] })).find((s) => s.modalidad === "grupal")!;
     const [afectada, otra] = base.lineas;
     await api.tomarSolicitud(base.id, { personaId: "jorge-munoz" });
-    await api.actualizarItems(base.id, { personaId: "jorge-munoz", itemIds: [afectada.items[0].id], estado: "faltante", nota: "Llega el 18 nov" });
+    Object.assign(api.store.solicitudesHechos.get(base.id)!.lineas[0].items[0], { estado: "faltante", nota: "Llega el 18 nov" });
     for (const linea of [afectada, otra]) {
       const ingreso = await api.getIngreso(linea.ingresoId);
       cliente.setQueryData(claves.solicitudes({ ingresoId: ingreso.id }), await api.listSolicitudes({ ingresoId: ingreso.id }));

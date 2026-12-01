@@ -167,6 +167,15 @@ export interface TareaIngreso {
   /** Solo tareas de Logística: solicitud y línea que la cumplen. */
   solicitudId?: SolicitudId;
   lineaId?: LineaId;
+  /**
+   * Solo tarea "suite": fecha en que se REGISTRÓ la solicitud de Suite del técnico. Es un hito distinto de
+   * cerradaEl (cuenta Suite creada/confirmada). Solicitar no habilita la asignación ni la entrega de EPP.
+   */
+  solicitadaEl?: ISODate | null;
+  solicitadaPorId?: PersonaId | null;
+  /** Solo tarea "cuenta": alta en sistema, independiente del cierre que acredita el correo. */
+  altaSistemaEl?: ISODate | null;
+  altaSistemaPorId?: PersonaId | null;
 }
 
 /** Ciclo de vida del ingreso (literales del prototipo). */
@@ -384,8 +393,23 @@ export interface LineaSolicitud {
    * herramientas esperan "caemPr"). Se puede preparar igual.
    */
   bloqueadaPor: TareaDefId[];
+  /**
+   * Tareas e hitos que impiden confirmar Suite o asignar/entregar materiales. No bloquean la
+   * preparación ni la consulta de dotación.
+   */
+  bloqueos: MotivoBloqueo[];
+  /** Última entrega parcial confirmada. No cierra la tarea. */
+  entregaParcialEl?: ISODate | null;
   entregadaEl: ISODate | null;
   entregadaPorId: PersonaId | null;
+}
+
+/** Motivo por el que un frente (Suite / EPP / herramientas) de un técnico no puede avanzar. */
+export interface MotivoBloqueo {
+  tipo: "tarea" | "solicitud_suite" | "alta_sistema" | "suite_confirmada";
+  tareaDefId?: TareaDefId;
+  /** Frase lista para mostrar: "Falta registrar la solicitud de Suite". */
+  texto: string;
 }
 
 /** Tiempo restante y semáforo de una solicitud a la fecha de corte. */
@@ -624,7 +648,7 @@ export interface Contexto {
 }
 
 /** Vista con la que se opera. Cada una tiene su portada y su persona por defecto. */
-export type Rol = "jefatura" | "logistica" | "rrhh" | "capacitacion";
+export type Rol = "jefatura" | "logistica" | "rrhh" | "capacitacion" | "acreditacion" | "ti" | "flota";
 
 /** Sesión local (sin autenticación en esta etapa). */
 export interface Sesion {
@@ -680,6 +704,8 @@ export type EstadoAsistencia = "inscrito" | "asistio" | "aprobado" | "reprobado"
 export interface AsistenciaCurso {
   ingresoId: IngresoId;
   estado: EstadoAsistencia;
+  /** Se pidió con menos de 48 h de anticipación: CAEM cobra sobrecosto. */
+  sobrecosto?: boolean;
   /** Nota chilena 1,0–7,0 (opcional). */
   nota?: number;
   /** Motivo de ausencia, reprobación o reprogramación. */

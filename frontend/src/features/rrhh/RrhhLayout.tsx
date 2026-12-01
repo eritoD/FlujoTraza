@@ -35,9 +35,6 @@ export default function RrhhLayout() {
         >
           Órdenes de ingreso
         </Link>
-        <Link to="/rrhh/nuevo" aria-current={actual(pathname.startsWith("/rrhh/nuevo"))}>
-          Nueva orden
-        </Link>
         <Link to={`/rrhh/cumplimiento${conFiltros}`} aria-current={actual(pathname.startsWith("/rrhh/cumplimiento"))}>
           Cumplimiento
         </Link>

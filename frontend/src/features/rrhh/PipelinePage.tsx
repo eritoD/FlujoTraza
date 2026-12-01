@@ -55,16 +55,16 @@ export default function PipelinePage() {
         <div>
           <h1>Órdenes de ingreso</h1>
           <p>
-            Corte: {fmtLargo(ctx.hoy)} · <b>{enCurso}</b> {enCurso === 1 ? "orden" : "órdenes"} antes del Día D. Al levantar
-            una orden sale el pre-aviso a todas las áreas; la meta es avisar con 3 o más días hábiles.
+            Corte: {fmtLargo(ctx.hoy)} · <b>{enCurso}</b> {enCurso === 1 ? "orden" : "órdenes"} antes del Día D.
+            Acreditación coordina los preavisos y confirma el ingreso; desde aquí se gestiona la ficha de RRHH.
           </p>
         </div>
         <div className={comun.cabeceraAcciones}>
-          <Link className="btn primario" to="/rrhh/nuevo">
+          <Link className="btn primario" to="/preavisos">
             <svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true">
               <path d="M8 3v10M3 8h10" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" />
             </svg>
-            Nueva orden
+            Ver preavisos
           </Link>
         </div>
       </div>

@@ -7,8 +7,6 @@ import { TablaCatastro } from "../TablaCatastro";
 import { filtroCatastroDesdeUrl, agruparCatastro, leerCantidad } from "../presentacion";
 import { listaCompra } from "../listaCompra";
 
-const actor = { personaId: "jorge-munoz" };
-
 describe("filtros del catastro", () => {
   it("usa días hábiles desde el corte y normaliza parámetros inválidos", async () => {
     const contexto = await crearMockApi().getContexto();
@@ -58,18 +56,18 @@ describe("presentación por talla y lista de compra", () => {
 });
 
 describe("stock y coherencia con avisos", () => {
-  it("actualiza compras y conserva el aviso declarado hasta resolver el ítem", async () => {
+  it("el snapshot histórico distingue existencias y aviso declarado", async () => {
     const api = crearMockApi();
     const solicitud = (await api.listSolicitudes({ soloConFaltaStock: true }))[0];
     const item = solicitud.lineas.flatMap((l) => l.items).find((i) => i.estado === "faltante")!;
     const antes = (await api.getCatastro()).filas.find((f) => f.skuId === item.skuId)!;
-    await api.ajustarStock(item.skuId, { ...actor, enBodega: antes.necesario + 20, enCompra: 0 });
+    Object.assign(api.store.stock.get(item.skuId)!, { enBodega: antes.necesario + 20, enCompra: 0 });
     const despues = (await api.getCatastro()).filas.find((f) => f.skuId === item.skuId)!;
     expect(despues).toMatchObject({ enBodega: antes.necesario + 20, faltante: 0, aComprar: 0, faltanteDeclarado: true, nivel: "warn" });
     expect(listaCompra({ ...(await api.getCatastro()), filas: [despues] })).not.toContain("• ");
     expect((await api.listAvisos()).some((a) => a.id === `falta_stock:${solicitud.id}`)).toBe(true);
-    const faltantes = solicitud.lineas.flatMap((l) => l.items).filter((i) => i.estado === "faltante");
-    await api.actualizarItems(solicitud.id, { ...actor, itemIds: faltantes.map((i) => i.id), estado: "pendiente" });
+    const faltantes = api.store.solicitudesHechos.get(solicitud.id)!.lineas.flatMap((l) => l.items).filter((i) => i.estado === "faltante");
+    for (const f of faltantes) f.estado = "pendiente";
     expect((await api.listAvisos()).some((a) => a.id === `falta_stock:${solicitud.id}`)).toBe(false);
   });
 });

@@ -3,17 +3,15 @@
  * Simula latencia de red y devuelve siempre copias (nunca referencias del store).
  */
 import { derivarAvisos, resumenLogistica } from "@/domain/avisos";
-import { comprometidoPorSku, construirCatastro } from "@/domain/catastro";
+import { construirCatastro } from "@/domain/catastro";
 import { CATALOGO } from "./maestros";
 import { ETIQUETA_ESTADO_SOLICITUD } from "@/domain/constantes";
 import {
   aDetalle,
   compararUrgencia,
   estaAbierta,
-  lineasEntregables,
   puedeLiberar,
-  puedeMarcarLista,
-  tallaPorDefinir,
+  type LineaHechos,
   type SolicitudHechos,
 } from "@/domain/solicitudes";
 import type {
@@ -21,16 +19,12 @@ import type {
   EventoSolicitud,
   ISODateTime,
   Ingreso,
-  ItemSolicitud,
   SolicitudDetalle,
   SolicitudId,
 } from "@/domain/types";
 import {
   ApiError,
   type Actor,
-  type ActualizarItemsInput,
-  type AjustarStockInput,
-  type CambiarEstadoInput,
   type ComentarInput,
   type EntregarLineasInput,
   type FiltroActividad,
@@ -42,7 +36,10 @@ import {
   type IngresosApi,
 } from "../api";
 import { nombrePersona, textoEntrega, type EventoNuevo } from "./generarLogistica";
-import { crearOperacionesV2, stockParaSku } from "./operacionesV2";
+import { crearOperacionesV2 } from "./operacionesV2";
+import { altaSistemaRegistrada, motivosBloqueo, solicitudSuiteRegistrada, textoBloqueos } from "@/domain/frentes";
+import { esFechaValida } from "@/domain/fechas";
+import { procesarEntregas } from "./entregasExternas";
 import { compararEventosDesc, crearStore, type MockStore } from "./store";
 
 export interface OpcionesMock {
@@ -50,16 +47,14 @@ export interface OpcionesMock {
   latenciaMs?: number;
   /** Store a usar (por defecto, uno nuevo con los datos de ejemplo). */
   store?: MockStore;
+  /** Casos y folios de Acreditación de demostración. Solo la app los activa. */
+  demoAcreditacion?: boolean;
 }
 
 const copiar = <T,>(x: T): T => structuredClone(x);
 
 function esperar(ms: number): Promise<void> {
   return ms > 0 ? new Promise((r) => setTimeout(r, ms)) : Promise.resolve();
-}
-
-function nombreItem(itemId: string): string {
-  return CATALOGO.find((c) => c.id === itemId)?.nombre ?? itemId;
 }
 
 export function crearMockApi(opciones: OpcionesMock = {}): IngresosApi & { store: MockStore } {
@@ -123,6 +118,35 @@ export function crearMockApi(opciones: OpcionesMock = {}): IngresosApi & { store
     }
   }
 
+  function exigirBodega(input: Actor) {
+    validarActor(input);
+    if (!store.contexto.personas.some((p) => p.id === input.personaId && p.areaId === "logistica" && !p.generica)) {
+      throw new ApiError("validacion", "Esta acción corresponde a Logística.");
+    }
+  }
+
+  function cerrarLinea(h: SolicitudHechos, l: LineaHechos, fecha: string, personaId: string, texto: string) {
+    for (const i of l.items) {
+      i.estado = "entregado";
+      delete i.nota;
+    }
+    l.entregadaEl = fecha;
+    l.entregadaPorId = personaId;
+    store.ingresosHechos.get(l.ingresoId)!.tareas[l.tareaDefId].cerradaEl = fecha;
+    evento({ solicitudId: h.id, tipo: "linea_entregada", autorId: personaId, lineaId: l.id, texto });
+    const activas = h.lineas.filter((x) => !store.ingresosHechos.get(x.ingresoId)?.cancelado);
+    if (activas.every((x) => x.entregadaEl)) {
+      h.cerradaEl = activas.reduce((max, x) => x.entregadaEl! > max ? x.entregadaEl! : max, fecha);
+      cambiarEstado(h, "entregada", personaId, "Solicitud completada");
+    } else if (h.estado === "tomada") {
+      cambiarEstado(h, "en_preparacion", personaId, "Solicitud con confirmaciones en curso");
+    }
+  }
+
+  function gestionExterna(): never {
+    throw new ApiError("transicion_invalida", "El stock, las reservas y los movimientos se gestionan en el aplicativo de Logística.");
+  }
+
   /* ---------- Implementación ---------- */
 
   const api: IngresosApi & { store: MockStore } = {
@@ -179,7 +203,7 @@ export function crearMockApi(opciones: OpcionesMock = {}): IngresosApi & { store
 
     tomarSolicitud: (id, input) =>
       op(() => {
-        validarActor(input);
+        exigirBodega(input);
         const h = hechos(id);
         if (h.estado === "nueva" && !h.responsableId) {
           h.estado = "tomada";
@@ -201,17 +225,12 @@ export function crearMockApi(opciones: OpcionesMock = {}): IngresosApi & { store
 
     liberarSolicitud: (id, input) =>
       op(() => {
-        validarActor(input);
+        exigirBodega(input);
         const h = hechos(id);
+        if (h.responsableId !== input.personaId) throw new ApiError("conflicto", "Solo el responsable puede liberar el seguimiento.");
         const s = store.solicitud(id)!;
         if (!puedeLiberar(s)) {
           throw new ApiError("transicion_invalida", "Solo se puede liberar una solicitud tomada o en preparación y sin entregas.");
-        }
-        for (const l of h.lineas) {
-          for (const i of l.items) {
-            const controla = CATALOGO.find((c) => c.id === i.itemId)?.controlaStock;
-            if (i.estado === "reservado" && controla) i.estado = "pendiente";
-          }
         }
         const anterior = h.estado;
         h.estado = "nueva";
@@ -224,176 +243,84 @@ export function crearMockApi(opciones: OpcionesMock = {}): IngresosApi & { store
         return detalle(id);
       }),
 
-    cambiarEstadoSolicitud: (id, input: CambiarEstadoInput) =>
+    cambiarEstadoSolicitud: () => op(gestionExterna),
+    actualizarItems: () => op(gestionExterna),
+
+    registrarAltaSistema: (ingresoId, input) =>
       op(() => {
         validarActor(input);
-        const h = hechos(id);
-        const s = store.solicitud(id)!;
-        const quien = nombrePersona(input.personaId);
-        const nota = input.nota?.trim() ? `: ${input.nota.trim()}` : "";
-        if (input.estado === "en_preparacion" && (h.estado === "tomada" || h.estado === "lista")) {
-          const texto = h.estado === "tomada" ? `${quien} empezó a preparar la solicitud${nota}` : `${quien} volvió la solicitud a preparación${nota}`;
-          cambiarEstado(h, "en_preparacion", input.personaId, texto);
-          return detalle(id);
+        const persona = store.contexto.personas.find((p) => p.id === input.personaId);
+        if (!persona || persona.generica || (persona.areaId !== "logistica" && persona.areaId !== "ti")) {
+          throw new ApiError("validacion", "Solo Logística o TI pueden registrar el alta en sistema.");
         }
-        if (input.estado === "lista" && h.estado === "en_preparacion") {
-          if (!puedeMarcarLista(s)) {
-            throw new ApiError("transicion_invalida", "Todavía hay ítems sin reservar.");
+        const ingreso = store.ingresosHechos.get(ingresoId);
+        if (!ingreso) throw new ApiError("no_encontrado", `No existe el ingreso ${ingresoId}.`);
+        if (ingreso.cancelado) throw new ApiError("transicion_invalida", "El ingreso está cancelado.");
+        if (!altaSistemaRegistrada(ingreso)) {
+          ingreso.tareas.cuenta.altaSistemaEl = hoy;
+          ingreso.tareas.cuenta.altaSistemaPorId = input.personaId;
+          const { solicitudId, lineaId } = ingreso.tareas.suite;
+          if (solicitudId && lineaId) {
+            evento({ solicitudId, tipo: "comentario", autorId: input.personaId, lineaId, texto: `Alta en sistema registrada para ${ingreso.tecnico.nombre}` });
           }
-          cambiarEstado(h, "lista", input.personaId, `${quien} marcó la solicitud lista para entrega${nota}`);
-          return detalle(id);
         }
-        throw new ApiError(
-          "transicion_invalida",
-          `No se puede pasar de "${ETIQUETA_ESTADO_SOLICITUD[h.estado]}" a "${ETIQUETA_ESTADO_SOLICITUD[input.estado]}".`,
-        );
+        return store.ingresos().find((i) => i.id === ingresoId)!;
       }),
 
-    actualizarItems: (id, input: ActualizarItemsInput) =>
+    registrarSolicitudSuite: (id, input) =>
       op(() => {
-        validarActor(input);
+        exigirBodega(input);
         const h = hechos(id);
+        const linea = h.lineas.find((l) => l.id === input.lineaId);
+        const ingreso = linea && store.ingresosHechos.get(linea.ingresoId);
+        if (h.tipo !== "suite" || !ingreso || ingreso.cancelado) {
+          throw new ApiError("validacion", "Selecciona una solicitud de Suite de un técnico vigente.");
+        }
+        if (solicitudSuiteRegistrada(ingreso)) return detalle(id);
         exigirAbierta(h);
-        if (!input.itemIds?.length) throw new ApiError("validacion", "Indica al menos un ítem.");
-        const s = store.solicitud(id)!;
-        const objetivo: { item: ItemSolicitud; tecnico: string }[] = [];
-        for (const itemId of input.itemIds) {
-          const linea = h.lineas.find((l) => l.items.some((i) => i.id === itemId));
-          const lineaDerivada = s.lineas.find((l) => l.id === linea?.id);
-          if (!linea || !lineaDerivada) throw new ApiError("validacion", `El ítem ${itemId} no pertenece a la solicitud.`);
-          if (lineaDerivada.estado === "anulada" || lineaDerivada.estado === "entregada") {
-            throw new ApiError("validacion", "No se pueden cambiar ítems de una línea entregada o anulada.");
-          }
-          const item = linea.items.find((i) => i.id === itemId)!;
-          objetivo.push({ item, tecnico: linea.tecnico.nombre });
-        }
-        const quien = nombrePersona(input.personaId);
-
-        if (input.estado === "reservado") {
-          const sinTalla = objetivo.find((o) => tallaPorDefinir(o.item));
-          if (sinTalla) {
-            throw new ApiError("validacion", `Falta la talla de ${nombreItem(sinTalla.item.itemId).toLowerCase()} de ${sinTalla.tecnico} en su ficha (RRHH).`, {
-              itemId: sinTalla.item.id,
-            });
-          }
-          const resolviendo = objetivo.every((o) => o.item.estado === "faltante");
-          if (!(h.estado === "tomada" || h.estado === "en_preparacion" || (resolviendo && estaAbierta(h.estado)))) {
-            throw new ApiError("transicion_invalida", "Primero hay que tomar la solicitud.");
-          }
-          // Validar stock por SKU contra lo disponible (enBodega − comprometido en todas las abiertas).
-          const comprometido = comprometidoPorSku(store.solicitudes());
-          const pedido = new Map<string, number>();
-          for (const { item } of objetivo) {
-            if (item.estado === "reservado") continue;
-            if (!CATALOGO.find((c) => c.id === item.itemId)?.controlaStock) continue;
-            pedido.set(item.skuId, (pedido.get(item.skuId) ?? 0) + item.cantidad);
-          }
-          for (const [skuId, cantidad] of pedido) {
-            const enBodega = store.stock.get(skuId)?.enBodega ?? 0;
-            const disponible = enBodega - (comprometido.get(skuId) ?? 0);
-            if (disponible < cantidad) {
-              throw new ApiError("stock_insuficiente", `No hay stock suficiente: se piden ${cantidad} y hay ${Math.max(0, disponible)} disponibles.`, {
-                skuId, disponible: Math.max(0, disponible), solicitado: cantidad,
-              });
-            }
-          }
-        } else if (input.estado === "faltante") {
-          if (!(h.estado === "tomada" || h.estado === "en_preparacion" || h.estado === "lista")) {
-            throw new ApiError("transicion_invalida", "Primero hay que tomar la solicitud.");
-          }
-        } else if (input.estado !== "pendiente") {
-          throw new ApiError("validacion", "Estado de ítem no válido.");
-        }
-
-        for (const { item, tecnico } of objetivo) {
-          const anterior = item.estado;
-          if (anterior === input.estado) continue;
-          item.estado = input.estado;
-          if (input.estado === "faltante") item.nota = input.nota?.trim() || undefined;
-          else delete item.nota;
-          const nombre = nombreItem(item.itemId) + (item.talla ? " " + item.talla : "");
-          if (anterior === "faltante") {
-            evento({
-              solicitudId: id, tipo: "faltante_resuelto", autorId: input.personaId, itemSolicitudId: item.id,
-              texto: `${quien} resolvió la falta de stock de ${nombre} para ${tecnico}`,
-            });
-          }
-          if (input.estado === "reservado") {
-            evento({
-              solicitudId: id, tipo: "item_reservado", autorId: input.personaId, itemSolicitudId: item.id,
-              texto: `${quien} reservó ${nombre} para ${tecnico}`,
-            });
-          } else if (input.estado === "faltante") {
-            evento({
-              solicitudId: id, tipo: "faltante_marcado", autorId: input.personaId, itemSolicitudId: item.id,
-              texto: `${quien} marcó falta de stock: ${nombre} (${item.cantidad}) para ${tecnico}` + (item.nota ? `. Nota: ${item.nota}` : ""),
-            });
-          }
-        }
-
-        // Transiciones automáticas.
-        if (h.estado === "tomada" && (input.estado === "reservado" || input.estado === "faltante")) {
-          cambiarEstado(h, "en_preparacion", input.personaId, `${quien} empezó a preparar la solicitud`);
-        }
-        if (h.estado === "lista" && input.estado !== "reservado") {
-          cambiarEstado(h, "en_preparacion", input.personaId, `La solicitud volvió a preparación`);
-        }
+        ingreso.tareas.suite.solicitadaEl = hoy;
+        ingreso.tareas.suite.solicitadaPorId = input.personaId;
+        evento({ solicitudId: id, tipo: "comentario", autorId: input.personaId, lineaId: input.lineaId, texto: `Solicitud de Suite registrada para ${ingreso.tecnico.nombre}` });
         return detalle(id);
       }),
 
     entregarLineas: (id, input: EntregarLineasInput) =>
       op(() => {
-        validarActor(input);
+        exigirBodega(input);
         const h = hechos(id);
-        if (!(h.estado === "en_preparacion" || h.estado === "lista")) {
-          throw new ApiError("transicion_invalida", "Solo se entrega una solicitud en preparación o lista para entrega.");
-        }
-        if (!input.lineaIds?.length) throw new ApiError("validacion", "Indica al menos un técnico a entregar.");
-        const s = store.solicitud(id)!;
-        const entregables = new Set(lineasEntregables(s).map((l) => l.id));
-        for (const lineaId of input.lineaIds) {
-          const l = s.lineas.find((x) => x.id === lineaId);
-          if (!l) throw new ApiError("validacion", `La línea ${lineaId} no pertenece a la solicitud.`);
-          if (l.estado === "entregada" || l.estado === "anulada") {
-            throw new ApiError("transicion_invalida", `La línea de ${l.tecnico.nombre} ya está ${l.estado}.`);
-          }
-          if (l.bloqueadaPor.length) {
-            throw new ApiError("linea_bloqueada", `La entrega a ${l.tecnico.nombre} espera otra tarea.`, {
-              lineaId, bloqueadaPor: l.bloqueadaPor,
-            });
-          }
-          if (!entregables.has(lineaId)) {
-            throw new ApiError("transicion_invalida", `A ${l.tecnico.nombre} le faltan ítems por reservar.`);
-          }
-        }
+        if (h.tipo !== "suite") gestionExterna();
+        exigirAbierta(h);
+        if (!input.lineaIds?.length) throw new ApiError("validacion", "Indica al menos un técnico.");
         const fecha = input.fecha ?? hoy;
-        const quien = nombrePersona(input.personaId);
-        for (const lineaId of input.lineaIds) {
-          const l = h.lineas.find((x) => x.id === lineaId)!;
-          for (const i of l.items) {
-            if (CATALOGO.find((c) => c.id === i.itemId)?.controlaStock) {
-              const st = store.stock.get(i.skuId);
-              if (st) {
-                st.enBodega = Math.max(0, st.enBodega - i.cantidad);
-                st.actualizadoEl = hoy;
-              }
-            }
-            i.estado = "entregado";
-            delete i.nota;
+        const lineas = [...new Set(input.lineaIds)].map((idLinea) => {
+          const l = h.lineas.find((x) => x.id === idLinea);
+          const ingreso = l && store.ingresosHechos.get(l.ingresoId);
+          if (!l || !ingreso || ingreso.cancelado || l.entregadaEl) throw new ApiError("validacion", "La línea no está vigente.");
+          const motivos = motivosBloqueo("suite", ingreso);
+          if (motivos.length) throw new ApiError("linea_bloqueada", textoBloqueos(motivos));
+          const previas = [ingreso.tareas.cuenta.cerradaEl, ingreso.tareas.cuenta.altaSistemaEl, ingreso.tareas.suite.solicitadaEl];
+          if (!esFechaValida(fecha) || fecha > hoy || previas.some((f) => f && f > fecha)) {
+            throw new ApiError("validacion", "La fecha no puede ser anterior al correo de TI, al alta en sistema ni a la solicitud de Suite, ni superar el corte.");
           }
-          l.entregadaEl = fecha;
-          l.entregadaPorId = input.personaId;
-          // Cerrar la tarea del ingreso: así la jefatura ve la entrega en su matriz.
-          const ing = store.ingresosHechos.get(l.ingresoId);
-          if (ing) ing.tareas[l.tareaDefId].cerradaEl = fecha;
-          evento({ solicitudId: id, tipo: "linea_entregada", autorId: input.personaId, lineaId, texto: textoEntrega(h.tipo, quien, l.tecnico.nombre) });
-        }
-        const despues = store.solicitud(id)!;
-        if (despues.contadores.lineasEntregadas === despues.contadores.lineas) {
-          h.cerradaEl = fecha;
-          cambiarEstado(h, "entregada", input.personaId, "Solicitud entregada completa");
-        }
+          return l;
+        });
+        const quien = nombrePersona(input.personaId);
+        for (const l of lineas) cerrarLinea(h, l, fecha, input.personaId, textoEntrega("suite", quien, l.tecnico.nombre));
         return detalle(id);
+      }),
+
+    importarEntregas: (input) =>
+      op(() => {
+        exigirBodega(input);
+        return procesarEntregas(store, input, ({ solicitud, linea }, estado, fecha) => {
+          if (estado === "completa") {
+            cerrarLinea(solicitud, linea, fecha, input.personaId, `Entrega externa completa para ${linea.tecnico.nombre} (${fecha})`);
+          } else {
+            linea.entregaParcialEl = fecha;
+            evento({ solicitudId: solicitud.id, tipo: "comentario", autorId: input.personaId, lineaId: linea.id, texto: `Entrega externa parcial para ${linea.tecnico.nombre} (${fecha})` });
+            if (solicitud.estado === "tomada") cambiarEstado(solicitud, "en_preparacion", input.personaId, "Solicitud con confirmaciones en curso");
+          }
+        });
       }),
 
     comentarSolicitud: (id, input: ComentarInput) =>
@@ -409,25 +336,7 @@ export function crearMockApi(opciones: OpcionesMock = {}): IngresosApi & { store
     getCatastro: (filtro: FiltroCatastro = {}) =>
       op(() => construirCatastro(store.solicitudes(), [...store.stock.values()], CATALOGO, filtro, hoy)),
 
-    ajustarStock: (skuId, input: AjustarStockInput) =>
-      op(() => {
-        validarActor(input);
-        // Un SKU válido del catálogo que aún no tiene stock (talla nueva) se crea al ajustarlo.
-        const st = store.stock.get(skuId) ?? stockParaSku(skuId, hoy);
-        if (!st) throw new ApiError("no_encontrado", `No existe el SKU ${skuId}.`);
-        const valido = (n: unknown) => n === undefined || (Number.isInteger(n) && (n as number) >= 0);
-        if (input.enBodega === undefined && input.enCompra === undefined) {
-          throw new ApiError("validacion", "Indica el nuevo conteo en bodega o las unidades en compra.");
-        }
-        if (!valido(input.enBodega) || !valido(input.enCompra)) {
-          throw new ApiError("validacion", "Las cantidades deben ser números enteros mayores o iguales a cero.");
-        }
-        store.stock.set(skuId, st);
-        if (input.enBodega !== undefined) st.enBodega = input.enBodega;
-        if (input.enCompra !== undefined) st.enCompra = input.enCompra;
-        st.actualizadoEl = hoy;
-        return st;
-      }),
+    ajustarStock: () => op(gestionExterna),
 
     getResumenLogistica: (filtro: FiltroResumenLogistica = {}) =>
       op(() => resumenLogisticaDe(store, filtro)),
@@ -451,7 +360,7 @@ export function crearMockApi(opciones: OpcionesMock = {}): IngresosApi & { store
       }),
 
     // v2: RRHH y Capacitación (operacionesV2.ts).
-    ...crearOperacionesV2({ store, op, validarActor, evento }),
+    ...crearOperacionesV2({ store, op, validarActor, evento, demoAcreditacion: opciones.demoAcreditacion }),
   };
   return api;
 }

@@ -1,9 +1,7 @@
-import { MarcaFaltaStock } from "@/components/logistica/MarcaFaltaStock";
-import { PasosSolicitud } from "@/components/logistica/PasosSolicitud";
 import { PlazoSolicitud } from "@/components/logistica/PlazoSolicitud";
 import { fmt, fmtCorto } from "@/domain/fechas";
 import type { Contexto, PersonaId, SolicitudDetalle } from "@/domain/types";
-import { fechasEtapas, lineasActivas, nombreGrupo, nombrePersona, nombreProyecto, resumenQueSePide, tituloSolicitud } from "./apoyo";
+import { lineasActivas, nombreGrupo, nombrePersona, nombreProyecto, resumenQueSePide, tituloSolicitud } from "./apoyo";
 import css from "./solicitud.module.css";
 
 interface Props {
@@ -13,7 +11,7 @@ interface Props {
   modo: "gestion" | "lectura";
 }
 
-/** Título, folio, franja de datos (plazo, quién la pide, grupo y Día D, tomada por) y las cinco etapas. */
+/** Título, folio y datos de coordinación de la solicitud. */
 export function EncabezadoSolicitud({ d, contexto, personaId, modo }: Props) {
   const unitaria = lineasActivas(d).length <= 1;
   const responsable = d.responsableId ? nombrePersona(contexto, d.responsableId) : null;
@@ -26,7 +24,6 @@ export function EncabezadoSolicitud({ d, contexto, personaId, modo }: Props) {
           <h1>{tituloSolicitud(d)}</h1>
           <span className="mono">{d.folio}</span>
           <span className={css.modalidad}>{unitaria ? "Unitaria" : "Grupal"}</span>
-          {d.faltaStock ? <MarcaFaltaStock /> : null}
         </div>
         <p className="sub">{resumenQueSePide(d)}</p>
 
@@ -61,10 +58,8 @@ export function EncabezadoSolicitud({ d, contexto, personaId, modo }: Props) {
           </div>
         </div>
 
-        {d.estado === "anulada" ? (
+        {d.estado === "anulada" && (
           <p className={css.anulada}>Solicitud anulada: todos sus técnicos cancelaron el ingreso.</p>
-        ) : (
-          <PasosSolicitud estado={d.estado} fechas={fechasEtapas(d)} />
         )}
       </div>
     </div>

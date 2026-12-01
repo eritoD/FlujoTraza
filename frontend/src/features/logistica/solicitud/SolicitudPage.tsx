@@ -1,263 +1,104 @@
-/**
- * Detalle de una solicitud (ARQUITECTURA.md §10.6).
- * modo "gestion" (bodega, /logistica/solicitudes/:id): acción principal, reservas, faltantes, entregas y comentarios.
- * modo "lectura" (jefatura, /jefatura/solicitudes/:id): mismas secciones sin botones.
- */
-import { useMemo, useState } from "react";
 import { Link, useLocation, useParams, useSearchParams } from "react-router-dom";
 import { useSesion } from "@/app/SesionContext";
+import { Boton } from "@/components/Boton";
 import { EstadoCarga } from "@/components/EstadoCarga";
 import { Panel } from "@/components/Panel";
 import { Vacio } from "@/components/Vacio";
-import type { ItemSolicitud, ItemSolicitudId, LineaId, LineaSolicitud, SkuId } from "@/domain/types";
+import { fmt } from "@/domain/fechas";
+import { lineaHabilitada, textoFrente } from "@/domain/frentes";
+import { estaAbierta, puedeLiberar } from "@/domain/solicitudes";
 import { ApiError } from "@/services/api";
 import {
-  useActualizarItems,
-  useCambiarEstadoSolicitud,
-  useCatastro,
-  useComentarSolicitud,
-  useContexto,
-  useEntregarLineas,
-  useLiberarSolicitud,
-  useSolicitud,
-  useTomarSolicitud,
+  useComentarSolicitud, useContexto, useEntregarLineas, useLiberarSolicitud,
+  useRegistrarAltaSistema, useRegistrarSolicitudSuite, useSolicitud, useTomarSolicitud,
 } from "@/services/queries";
-import { AccionPrincipal } from "./AccionPrincipal";
-import { cantidadConUnidad, consolidar, plural, type FilaConsolidada } from "./apoyo";
 import { AvisoError } from "./AvisoError";
-import { DialogoFaltante, type PedidoFaltante } from "./DialogoFaltante";
 import { EncabezadoSolicitud } from "./EncabezadoSolicitud";
 import { Historial } from "./Historial";
-import { LineasPorTecnico } from "./LineasPorTecnico";
-import { QuePreparar } from "./QuePreparar";
 import { useEjecutar } from "./useEjecutar";
 import css from "./solicitud.module.css";
 
-type Vista = "items" | "tecnicos";
-
-function listaNombres(nombres: string[]): string {
-  if (nombres.length <= 1) return nombres.join("");
-  return `${nombres.slice(0, -1).join(", ")} y ${nombres[nombres.length - 1]}`;
-}
-
-export default function SolicitudPage(p: { modo: "gestion" | "lectura" }) {
+export default function SolicitudPage({ modo }: { modo: "gestion" | "lectura" }) {
   const { id } = useParams();
   const [params] = useSearchParams();
-  const location = useLocation();
-  const retorno = location.state?.volverBodega;
+  const elegido = params.get("tecnico");
+  const retorno = useLocation().state?.volverBodega;
   const volverBodega = typeof retorno === "string" && /^\/logistica\/bandeja(?:\?|$)/.test(retorno) ? retorno : "/logistica/bandeja";
-  const tecnicoElegido = params.get("tecnico");
-  const lectura = p.modo === "lectura";
+  const gestion = modo === "gestion";
   const { sesion } = useSesion();
-  const contexto = useContexto();
+  const ctx = useContexto().data;
   const consulta = useSolicitud(id);
-  const catastro = useCatastro();
-
   const tomar = useTomarSolicitud();
   const liberar = useLiberarSolicitud();
-  const cambiarEstado = useCambiarEstadoSolicitud();
-  const actualizarItems = useActualizarItems();
-  const entregar = useEntregarLineas();
+  const registrar = useRegistrarSolicitudSuite();
+  const altaSistema = useRegistrarAltaSistema();
+  const confirmar = useEntregarLineas();
   const comentar = useComentarSolicitud();
   const { ejecutar, error, limpiar, ocupado } = useEjecutar();
-
-  const [vistaElegida, setVistaElegida] = useState<Vista | null>(null);
-  const [faltante, setFaltante] = useState<PedidoFaltante | null>(null);
-
-  const ctx = contexto.data;
   const d = consulta.data;
-  const filas = useMemo(() => (d ? consolidar(d, ctx?.catalogo ?? []) : []), [d, ctx]);
-  const disponibles = useMemo(() => {
-    const m = new Map<SkuId, number>();
-    for (const f of catastro.data?.filas ?? []) m.set(f.skuId, f.disponible);
-    return m;
-  }, [catastro.data]);
-
-  const volver = lectura ? (
-    <Link to="/jefatura/resumen" className={css.volver}>
-      Volver al resumen
-    </Link>
-  ) : (
-    <Link to={volverBodega} className={css.volver}>
-      Volver al centro de atención
-    </Link>
-  );
-
-  if (!id || (consulta.isError && consulta.error instanceof ApiError && consulta.error.codigo === "no_encontrado")) {
-    return (
-      <section className="view">
-        <div>{volver}</div>
-        <div className="panel">
-          <Vacio>No existe la solicitud {id}. Puede que el enlace esté incompleto.</Vacio>
-        </div>
-      </section>
-    );
-  }
-  if (consulta.isError) {
-    return (
-      <section className="view">
-        <div>{volver}</div>
-        <EstadoCarga error={consulta.error} onReintentar={() => void consulta.refetch()} />
-      </section>
-    );
-  }
-  if (!d) {
-    return (
-      <section className="view">
-        <div>{volver}</div>
-        <EstadoCarga texto="Cargando solicitud…" />
-      </section>
-    );
-  }
-
-  const editable = !lectura && (d.estado === "tomada" || d.estado === "en_preparacion" || d.estado === "lista");
-  const puedeEntregar = !lectura && d.accionesDisponibles.includes("entregar");
-  const vista: Vista = vistaElegida ?? (tecnicoElegido ? "tecnicos" : d.estado === "lista" || d.estado === "entregada" || d.tipo === "suite" ? "tecnicos" : "items");
-  const sid = d.id;
-
-  /* ---------- Acciones ---------- */
-
-  const reservar = (itemIds: ItemSolicitudId[], exito: string) =>
-    void ejecutar(() => actualizarItems.mutateAsync({ id: sid, itemIds, estado: "reservado" }), exito);
-  const aPendiente = (itemIds: ItemSolicitudId[], exito: string) =>
-    void ejecutar(() => actualizarItems.mutateAsync({ id: sid, itemIds, estado: "pendiente" }), exito);
-  const entregarLineas = (lineaIds: LineaId[], quien?: string) => {
-    const verbo = d.tipo === "suite" ? "Cuenta creada" : "Entregado";
-    const exito = quien
-      ? `${verbo} para ${quien}.`
-      : `${d.tipo === "suite" ? "Cuentas creadas" : "Entrega registrada"} para ${lineaIds.length} ${plural(lineaIds.length, "técnico", "técnicos")}.`;
-    void ejecutar(() => entregar.mutateAsync({ id: sid, lineaIds }), exito);
-  };
-
-  const pedirFaltanteFila = (f: FilaConsolidada) => {
-    const pendientes = f.items.filter((x) => x.item.estado === "pendiente" && x.linea.estado !== "entregada");
-    const unidades = pendientes.reduce((s, x) => s + x.item.cantidad, 0);
-    const nombres = [...new Set(pendientes.map((x) => x.linea.tecnico.nombre))];
-    setFaltante({
-      itemIds: pendientes.map((x) => x.item.id),
-      titulo: f.talla ? `${f.nombre} · talla ${f.talla}` : f.nombre,
-      detalle: `${cantidadConUnidad(unidades, f.unidad)} para ${nombres.length > 3 ? `${nombres.length} técnicos` : listaNombres(nombres)}`,
-    });
-  };
-  const pedirFaltanteItem = (i: ItemSolicitud, l: LineaSolicitud) => {
-    const cat = ctx?.catalogo.find((c) => c.id === i.itemId);
-    const nombre = cat?.nombre ?? i.itemId;
-    setFaltante({
-      itemIds: [i.id],
-      titulo: i.talla ? `${nombre} · talla ${i.talla}` : nombre,
-      detalle: `${cantidadConUnidad(i.cantidad, cat?.unidad ?? "unidad")} para ${l.tecnico.nombre}`,
-    });
-  };
-  const confirmarFaltante = (nota: string) => {
-    if (!faltante) return;
-    const pedido = faltante;
-    setFaltante(null);
-    void ejecutar(
-      () => actualizarItems.mutateAsync({ id: sid, itemIds: pedido.itemIds, estado: "faltante", nota: nota || undefined }),
-      `Marcó falta de stock: ${pedido.titulo}. La jefatura recibe el aviso.`,
-    );
-  };
-
-  const hayFaltante = d.faltaStock;
 
   return (
     <section className="view">
-      <div>{volver}</div>
-
-      <EncabezadoSolicitud d={d} contexto={ctx} personaId={sesion.personaId} modo={p.modo} />
-
-      <AvisoError mensaje={error} onCerrar={limpiar} />
-
-      <AccionPrincipal
-        d={d}
-        contexto={ctx}
-        personaId={sesion.personaId}
-        modo={p.modo}
-        ocupado={ocupado}
-        onTomar={() => void ejecutar(() => tomar.mutateAsync({ id: sid }), `Tomó ${d.folio}. Ahora está a su nombre.`)}
-        onIniciar={() =>
-          void ejecutar(() => cambiarEstado.mutateAsync({ id: sid, estado: "en_preparacion" }), "Solicitud en preparación.")
-        }
-        onMarcarLista={() =>
-          void ejecutar(() => cambiarEstado.mutateAsync({ id: sid, estado: "lista" }), "Solicitud lista para entrega.")
-        }
-        onVolver={() =>
-          void ejecutar(() => cambiarEstado.mutateAsync({ id: sid, estado: "en_preparacion" }), "La solicitud volvió a preparación.")
-        }
-        onLiberar={() =>
-          void ejecutar(() => liberar.mutateAsync({ id: sid }), `Liberó ${d.folio}. Volvió a la bandeja sin responsable.`)
-        }
-        onEntregar={(ids) => entregarLineas(ids)}
-      />
-
-      <div className="panel">
-        <div className="panel-h">
-          <div>
-            <h2>{vista === "items" ? "Qué preparar" : "Por técnico"}</h2>
-            <p>
-              {vista === "items"
-                ? "Todo lo que se pide, sumado por ítem y talla."
-                : d.tipo === "suite"
-                  ? "Cada técnico y su cuenta. Se crea cuando TI tiene lista la cuenta y el correo."
-                  : "Cada técnico con sus tallas. Se entrega a cada uno cuando tiene todo reservado."}
-              {hayFaltante ? " Hay ítems sin stock: la jefatura ya fue avisada." : ""}
-            </p>
+      <Link to={gestion ? volverBodega : "/jefatura/resumen"} className={css.volver}>
+        {gestion ? "Volver al centro de atención" : "Volver al resumen"}
+      </Link>
+      {!id || (consulta.error instanceof ApiError && consulta.error.codigo === "no_encontrado") ? (
+        <Vacio>No existe la solicitud {id}.</Vacio>
+      ) : consulta.isError || !d ? (
+        <EstadoCarga error={consulta.error} onReintentar={() => void consulta.refetch()} />
+      ) : <>
+        <EncabezadoSolicitud d={d} contexto={ctx} personaId={sesion.personaId} modo={modo} />
+        <AvisoError mensaje={error} onCerrar={limpiar} />
+        {gestion && d.estado === "nueva" && !d.responsableId && <Boton disabled={ocupado}
+          onClick={() => void ejecutar(() => tomar.mutateAsync({ id }), `Tomó ${d.folio}.`)}>
+          Tomar seguimiento
+        </Boton>}
+        {gestion && d.responsableId === sesion.personaId && puedeLiberar(d) && <Boton disabled={ocupado}
+          onClick={() => void ejecutar(() => liberar.mutateAsync({ id }), `Liberó ${d.folio}.`)}>
+          Liberar seguimiento
+        </Boton>}
+        <Panel titulo={d.tipo === "suite" ? "Traza Suite por técnico" : "Dotación y avance por técnico"} bajada={d.tipo === "suite"
+          ? "Registra la solicitud de Suite y el alta en sistema por separado. El correo de TI y el alta son requisitos para confirmar Suite."
+          : "Consulta y prepara la dotación desde el preaviso. La asignación no acredita entrega: las entregas se confirman con el archivo de Logística."}>
+          {gestion && d.tipo !== "suite" && estaAbierta(d.estado) && d.lineas.some((l) => lineaVigente(l) && lineaHabilitada(l)) &&
+            <Link to="/logistica/importar-entregas" className="btn">Importar entregas</Link>}
+          <div className="tbl-wrap">
+            <table>
+              <thead><tr><th scope="col">Técnico</th><th scope="col">{d.tipo === "suite" ? "Cuenta" : "Dotación"}</th><th scope="col">Avance</th>{gestion && d.tipo === "suite" && <th scope="col">Acción</th>}</tr></thead>
+              <tbody>{[...d.lineas].sort((a, b) => Number(b.ingresoId === elegido) - Number(a.ingresoId === elegido)).map((l) => {
+                 const bloqueos = l.bloqueos ?? [];
+                 const registraSuite = bloqueos.some((b) => b.tipo === "solicitud_suite");
+                 const registraAlta = bloqueos.some((b) => b.tipo === "alta_sistema");
+                 const vigente = estaAbierta(d.estado) && lineaVigente(l);
+                 const habilitada = lineaHabilitada(l);
+                return (
+                  <tr key={l.id}>
+                    <td><b>{l.tecnico.nombre}</b><div className="sub">ID: {l.ingresoId}</div></td>
+                     <td>{d.tipo !== "suite" && vigente && <div className="sub">{habilitada ? "Asignación habilitada" : "Dotación prevista · asignación bloqueada"}</div>}
+                     {l.items.length ? <ul>{l.items.map((i) => <li key={i.id}>
+                      {i.cantidad} × {ctx?.catalogo.find((c) => c.id === i.itemId)?.nombre ?? i.itemId}{i.talla ? ` · ${i.talla}` : ""}
+                    </li>)}</ul> : "—"}</td>
+                    <td>{textoFrente(l)}{(l.entregadaEl || l.entregaParcialEl) && <div className="sub">{fmt(l.entregadaEl ?? l.entregaParcialEl)}</div>}</td>
+                     {gestion && d.tipo === "suite" && <td>{vigente && <>
+                       {registraSuite && <Boton pequeno disabled={ocupado} onClick={() => void ejecutar(() => registrar.mutateAsync({ id, lineaId: l.id }), `Solicitud Suite registrada para ${l.tecnico.nombre}.`)}>Registrar solicitud Suite</Boton>}
+                       {registraAlta && <Boton pequeno disabled={ocupado} onClick={() => void ejecutar(() => altaSistema.mutateAsync(l.ingresoId), `Alta en sistema registrada para ${l.tecnico.nombre}.`)}>Registrar alta en sistema</Boton>}
+                       {habilitada && <Boton pequeno disabled={ocupado} onClick={() => void ejecutar(() => confirmar.mutateAsync({ id, lineaIds: [l.id] }), `Cuenta Suite confirmada para ${l.tecnico.nombre}.`)}>Confirmar cuenta Suite</Boton>}
+                     </>}</td>}
+                  </tr>
+                );
+              })}</tbody>
+            </table>
           </div>
-          <div className={css.alternar} role="group" aria-label="Cómo ver los ítems">
-            <button type="button" aria-pressed={vista === "items"} onClick={() => setVistaElegida("items")}>
-              Qué preparar
-            </button>
-            <button type="button" aria-pressed={vista === "tecnicos"} onClick={() => setVistaElegida("tecnicos")}>
-              Por técnico
-            </button>
-          </div>
-        </div>
-        {!lectura && d.estado === "nueva" ? (
-          <p className={css.pista}>Tome la solicitud para empezar a reservar y entregar.</p>
-        ) : null}
-        <div className={css.seccion}>
-          {vista === "items" ? (
-            filas.length ? (
-              <QuePreparar
-                filas={filas}
-                disponibles={disponibles}
-                editable={editable}
-                ocupado={ocupado}
-                onReservar={reservar}
-                onFaltante={pedirFaltanteFila}
-                onPendiente={aPendiente}
-              />
-            ) : (
-              <Vacio>Esta solicitud no tiene ítems vigentes.</Vacio>
-            )
-          ) : (
-            <LineasPorTecnico
-              s={d}
-              tecnicoElegido={tecnicoElegido}
-              contexto={ctx}
-              editable={editable}
-              puedeEntregar={puedeEntregar}
-              ocupado={ocupado}
-              onEntregar={(ids, quien) => entregarLineas(ids, quien)}
-              onReservar={reservar}
-              onFaltante={pedirFaltanteItem}
-            />
-          )}
-        </div>
-      </div>
-
-      <Panel titulo="Historial" bajada="Del más reciente al más antiguo.">
-        <Historial
-          historial={d.historial}
-          conComentario={!lectura}
-          ocupado={ocupado}
-          onComentar={(texto) => ejecutar(() => comentar.mutateAsync({ id: sid, texto }), "Comentario agregado.")}
-        />
-      </Panel>
-
-      {!lectura ? (
-        <DialogoFaltante pedido={faltante} ocupado={ocupado} onConfirmar={confirmarFaltante} onCancelar={() => setFaltante(null)} />
-      ) : null}
+        </Panel>
+        <Panel titulo="Historial" bajada="Del más reciente al más antiguo.">
+          <Historial historial={d.historial} conComentario={gestion} ocupado={ocupado}
+            onComentar={(texto) => ejecutar(() => comentar.mutateAsync({ id, texto }), "Comentario agregado.")} />
+        </Panel>
+      </>}
     </section>
   );
+}
+
+function lineaVigente(l: { estado: string }) {
+  return l.estado === "pendiente" || l.estado === "lista";
 }

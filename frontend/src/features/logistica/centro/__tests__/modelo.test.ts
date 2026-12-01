@@ -6,6 +6,7 @@ import { accionFrente, filasTecnicos, momentoCurso, tiemposReales } from "../mod
 function escenario() {
   const store = crearStore();
   const ingreso = structuredClone(store.ingresos().find(i => !i.cancelado)!);
+  for (const t of ["suite", "cuenta", "epp", "caemPr"] as const) ingreso.tareas[t].cerradaEl = null;
   const solicitudes = structuredClone(store.solicitudes().filter(s => s.lineas.some(l => l.ingresoId === ingreso.id)));
   for (const s of solicitudes) {
     s.estado = "nueva";
@@ -24,21 +25,20 @@ function sesion(i: Ingreso, modalidad: "online" | "presencial", fecha: string, e
   return { id: "sesion", cursoId: modalidad === "online" ? "caemOn" : "caemPr", grupoId: i.grupoId, modalidad, fecha, horaInicio: "09:00", horaFin: "18:00", lugar: "Sala", encargadoId: "persona", cupo: 10, inscritos: [{ ingresoId: i.id, estado }] };
 }
 
-describe("preparación paralela a cursos", () => {
-  it("online habilita EPP; el día presencial habilita materiales sin esperar aprobación", () => {
+describe("acciones por técnico", () => {
+  it("EPP espera Suite confirmada y Herramientas esperan además EPP y CAEM práctico", () => {
     const { ingreso, solicitudes } = escenario();
     const fila = filasTecnicos([ingreso], solicitudes)[0];
-    const online = sesion(ingreso, "online", "2026-11-10");
-    const presencial = sesion(ingreso, "presencial", "2026-11-12");
-    expect(accionFrente(fila, "epp", [online, presencial], "2026-11-10")).toBe("Preparar EPP");
-    expect(accionFrente(fila, "herramientas", [online, presencial], "2026-11-10")).toBeNull();
-    expect(accionFrente(fila, "herramientas", [online, presencial], "2026-11-12")).toBe("Preparar materiales");
-    fila.frentes.herramientas!.linea.bloqueadaPor = ["caemPr"];
-    expect(accionFrente(fila, "herramientas", [presencial], "2026-11-12")).toBe("Preparar materiales");
-    fila.frentes.herramientas!.estado = "lista";
-    expect(accionFrente(fila, "herramientas", [presencial], "2026-11-12")).toBeNull();
-    fila.frentes.herramientas!.linea.bloqueadaPor = [];
-    expect(accionFrente(fila, "herramientas", [presencial], "2026-11-12")).toBe("Entregar");
+    expect(accionFrente(fila, "epp")).toBeNull();
+    ingreso.tareas.suite.solicitadaEl = "2026-11-10";
+    expect(accionFrente(fila, "epp")).toBeNull();
+    ingreso.tareas.suite.cerradaEl = "2026-11-10";
+    expect(accionFrente(fila, "epp")).toBe("Importar entrega");
+    expect(accionFrente(fila, "herramientas")).toBeNull();
+    ingreso.tareas.epp.cerradaEl = "2026-11-10";
+    expect(accionFrente(fila, "herramientas")).toBeNull();
+    ingreso.tareas.caemPr.cerradaEl = "2026-11-12";
+    expect(accionFrente(fila, "herramientas")).toBe("Importar entrega");
   });
   it("no infiere asistencia de una citación vencida, ausencia o reprogramación", () => {
     const { ingreso } = escenario();
@@ -48,15 +48,18 @@ describe("preparación paralela a cursos", () => {
     expect(momentoCurso(ingreso, [sesion(ingreso, "presencial", "2026-11-11", "asistio")], "2026-11-12").tipo).toBe("presencial");
     expect(momentoCurso(ingreso, [sesion(ingreso, "online", "2026-11-13")], "2026-11-12").tipo).toBe("pendiente");
   });
-  it("Suite solo se ofrece cuando TI cerró la cuenta y nunca tras la entrega", () => {
+  it("permite solicitar Suite antes de TI y confirmar solo con correo y alta", () => {
     const { ingreso, solicitudes } = escenario();
     const fila = filasTecnicos([ingreso], solicitudes)[0];
-    ingreso.tareas.cuenta.cerradaEl = null;
-    expect(accionFrente(fila, "suite", [], "2026-11-12")).toBeNull();
+    expect(accionFrente(fila, "suite")).toBe("Registrar solicitud Suite");
+    ingreso.tareas.suite.solicitadaEl = "2026-11-10";
+    expect(accionFrente(fila, "suite")).toBe("Registrar alta en sistema");
     ingreso.tareas.cuenta.cerradaEl = "2026-11-11";
-    expect(accionFrente(fila, "suite", [], "2026-11-12")).toBe("Crear Traza Suite");
+    expect(accionFrente(fila, "suite")).toBe("Registrar alta en sistema");
+    ingreso.tareas.cuenta.altaSistemaEl = "2026-11-11";
+    expect(accionFrente(fila, "suite")).toBe("Confirmar cuenta Suite");
     fila.frentes.suite!.estado = "entregada";
-    expect(accionFrente(fila, "suite", [], "2026-11-12")).toBeNull();
+    expect(accionFrente(fila, "suite")).toBeNull();
   });
 });
 
@@ -67,7 +70,7 @@ describe("matriz y tiempos", () => {
     const filas = filasTecnicos([ingreso], solicitudes);
     expect(filas).toHaveLength(1);
     expect(Object.values(filas[0].frentes).filter(f => f.estado === "entregada")).toHaveLength(1);
-    expect(Object.values(filas[0].frentes).filter(f => f.estado === "pendiente")).toHaveLength(2);
+    expect(Object.values(filas[0].frentes).filter(f => f.estado !== "entregada")).toHaveLength(2);
     expect(filasTecnicos([{ ...ingreso, cancelado: true }], solicitudes)).toEqual([]);
     expect(filasTecnicos([ingreso], solicitudes.map(s => ({ ...s, estado: "anulada" } as Solicitud)))).toEqual([]);
   });

@@ -172,10 +172,16 @@ export interface ActualizarItemsInput extends Actor {
 }
 
 export interface EntregarLineasInput extends Actor {
-  /** Líneas a entregar. Deben estar "lista" y sin bloqueo. */
+  /** Líneas de Suite a confirmar. Requieren solicitud registrada y cuenta TI lista. */
   lineaIds: LineaId[];
   /** Fecha de entrega. Por defecto, la fecha de corte. */
   fecha?: ISODate;
+}
+
+export interface ImportarEntregasInput extends Actor {
+  csv: string;
+  /** Ausente: vista previa sin cambios. Presente: aplicar solo estas filas, previa revalidación. */
+  confirmarFilas?: number[];
 }
 
 export interface ComentarInput extends Actor {
@@ -271,6 +277,8 @@ export interface IngresosApi {
 
   /** Datos maestros y fecha de corte. Se carga una vez al iniciar la aplicación. */
   getContexto(): Promise<Contexto>;
+  getAcreditacion(): Promise<import("@/domain/acreditacion").DatosAcreditacion>;
+  eventoAcreditacion(evento: import("@/domain/acreditacion").EventoAcreditacion & Actor): Promise<import("@/domain/acreditacion").DatosAcreditacion>;
 
   /* ---------- Ingresos (vista de jefatura) ---------- */
 
@@ -301,15 +309,14 @@ export interface IngresosApi {
    */
   cambiarEstadoSolicitud(id: SolicitudId, input: CambiarEstadoInput): Promise<SolicitudDetalle>;
 
-  /** Reserva ítems, los marca faltantes o los devuelve a pendiente. */
+  /** Operación heredada; el mock actual no permite modificar inventario. */
   actualizarItems(id: SolicitudId, input: ActualizarItemsInput): Promise<SolicitudDetalle>;
 
-  /**
-   * Entrega una o más líneas. Descuenta stock, cierra la tarea del ingreso de cada técnico
-   * y, si era la última línea, deja la solicitud en "entregada".
-   * Lanza linea_bloqueada o transicion_invalida.
-   */
+  /** Confirma cuentas Suite. EPP y Herramientas solo se confirman mediante importación. */
   entregarLineas(id: SolicitudId, input: EntregarLineasInput): Promise<SolicitudDetalle>;
+  registrarSolicitudSuite(id: SolicitudId, input: Actor & { lineaId: LineaId }): Promise<SolicitudDetalle>;
+  registrarAltaSistema(ingresoId: IngresoId, input: Actor): Promise<Ingreso>;
+  importarEntregas(input: ImportarEntregasInput): Promise<import("@/domain/importarEntregas").ResultadoEntrega[]>;
 
   /** Agrega una nota a la bitácora de la solicitud. */
   comentarSolicitud(id: SolicitudId, input: ComentarInput): Promise<SolicitudDetalle>;
@@ -319,7 +326,7 @@ export interface IngresosApi {
   /** Necesario vs. stock vs. comprometido por ítem y talla. */
   getCatastro(filtro?: FiltroCatastro): Promise<Catastro>;
 
-  /** Corrige el conteo en bodega o registra una compra en curso. */
+  /** Operación heredada; el mock actual no permite ajustar stock. */
   ajustarStock(skuId: SkuId, input: AjustarStockInput): Promise<Stock>;
 
   /* ---------- Lo que ve la jefatura sobre Logística ---------- */

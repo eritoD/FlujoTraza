@@ -20,5 +20,5 @@ export function crearApi(): IngresosApi {
     return crearHttpApi({ baseUrl });
   }
   const latencia = Number(import.meta.env.VITE_MOCK_LATENCIA_MS ?? 120);
-  return crearMockApi({ latenciaMs: Number.isFinite(latencia) ? latencia : 120 });
+  return crearMockApi({ latenciaMs: Number.isFinite(latencia) ? latencia : 120, demoAcreditacion: true });
 }

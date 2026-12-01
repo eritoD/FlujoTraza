@@ -97,6 +97,8 @@ export function crearHttpApi({ baseUrl, cabeceras }: OpcionesHttp): IngresosApi 
 
   return {
     getContexto: () => pedir<Contexto>("GET", "/contexto"),
+    getAcreditacion: () => pedir("GET", "/acreditacion"),
+    eventoAcreditacion: (evento) => pedir("POST", "/acreditacion/eventos", evento),
     listIngresos: (f = {}) => pedir<Ingreso[]>("GET", "/ingresos" + consulta({ ...f })),
     getIngreso: (i) => pedir<Ingreso>("GET", `/ingresos/${id(i)}`),
 
@@ -107,6 +109,9 @@ export function crearHttpApi({ baseUrl, cabeceras }: OpcionesHttp): IngresosApi 
     cambiarEstadoSolicitud: (s, input) => pedir<SolicitudDetalle>("POST", `/logistica/solicitudes/${id(s)}/estado`, input),
     actualizarItems: (s, input) => pedir<SolicitudDetalle>("PATCH", `/logistica/solicitudes/${id(s)}/items`, input),
     entregarLineas: (s, input) => pedir<SolicitudDetalle>("POST", `/logistica/solicitudes/${id(s)}/entregas`, input),
+    registrarSolicitudSuite: (s, input) => pedir("POST", `/logistica/solicitudes/${id(s)}/suite/registro`, input),
+    registrarAltaSistema: (i, input) => pedir("POST", `/ingresos/${id(i)}/alta-sistema`, input),
+    importarEntregas: (input) => pedir("POST", "/logistica/importar-entregas", input),
     comentarSolicitud: (s, input) => pedir<SolicitudDetalle>("POST", `/logistica/solicitudes/${id(s)}/comentarios`, input),
 
     getCatastro: (f = {}) => pedir<Catastro>("GET", "/logistica/catastro" + consulta({ ...f })),

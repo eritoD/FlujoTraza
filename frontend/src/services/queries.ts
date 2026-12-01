@@ -11,7 +11,8 @@
  */
 import { useMutation, useQuery, useQueryClient, type QueryClient } from "@tanstack/react-query";
 import { useSesion } from "@/app/SesionContext";
-import type { Ingreso, IngresoId, SesionCurso, SesionCursoId, SkuId, SolicitudDetalle, SolicitudId } from "@/domain/types";
+import type { EventoAcreditacion } from "@/domain/acreditacion";
+import type { Ingreso, IngresoId, LineaId, SesionCurso, SesionCursoId, SkuId, SolicitudDetalle, SolicitudId } from "@/domain/types";
 import type {
   ActualizarItemsInput,
   AjustarStockInput,
@@ -27,6 +28,7 @@ import type {
   FiltroResumenLogistica,
   FiltroSesiones,
   FiltroSolicitudes,
+  ImportarEntregasInput,
   NuevoIngresoInput,
   RegistrarAsistenciaInput,
   ReprogramarCursoInput,
@@ -37,6 +39,7 @@ import { modoApi } from "./crearApi";
 /* ---------- Claves ---------- */
 
 export const claves = {
+  acreditacion: () => ["acreditacion"] as const,
   contexto: () => ["contexto"] as const,
   ingresos: () => ["ingresos"] as const,
   ingreso: (id: IngresoId) => ["ingresos", id] as const,
@@ -56,6 +59,7 @@ export const claves = {
  * los invalida: cerrar un contrato cambia la matriz, entregar EPP desbloquea el CAEM práctico, etc.
  */
 export const CLAVES_DERIVADAS = [
+  "acreditacion",
   "ingresos",
   "solicitudes",
   "solicitud",
@@ -75,6 +79,24 @@ const REFRESCO_AVISOS = modoApi() === "http" ? 60_000 : false;
 export function useContexto() {
   const api = useApi();
   return useQuery({ queryKey: claves.contexto(), queryFn: () => api.getContexto(), staleTime: Infinity, gcTime: Infinity });
+}
+
+export function useAcreditacion() {
+  const api = useApi();
+  return useQuery({ queryKey: claves.acreditacion(), queryFn: () => api.getAcreditacion() });
+}
+
+export function useEventoAcreditacion() {
+  const api = useApi();
+  const qc = useQueryClient();
+  const { sesion } = useSesion();
+  return useMutation({
+    mutationFn: (evento: EventoAcreditacion) => api.eventoAcreditacion({ ...evento, personaId: sesion.personaId }),
+    onSuccess: (datos, evento) => {
+      qc.setQueryData(claves.acreditacion(), datos);
+      return invalidarTrasMutacion(qc, evento.tipo === "confirmar");
+    },
+  });
 }
 
 export function useIngresos() {
@@ -177,6 +199,23 @@ export function useEntregarLineas() {
   );
 }
 
+export function useRegistrarSolicitudSuite() {
+  const api = useApi();
+  return useMutacionSolicitud<{ id: SolicitudId; lineaId: LineaId }>(({ id, lineaId }, personaId) =>
+    api.registrarSolicitudSuite(id, { lineaId, personaId }),
+  );
+}
+
+export function useImportarEntregas() {
+  const api = useApi();
+  const qc = useQueryClient();
+  const { sesion } = useSesion();
+  return useMutation({
+    mutationFn: (input: SinActor<ImportarEntregasInput>) => api.importarEntregas({ ...input, personaId: sesion.personaId }),
+    onSuccess: (_, input) => input.confirmarFilas ? invalidarTrasMutacion(qc) : undefined,
+  });
+}
+
 export function useComentarSolicitud() {
   const api = useApi();
   return useMutacionSolicitud<{ id: SolicitudId } & SinActor<ComentarInput>>(({ id, ...input }, personaId) =>
@@ -239,6 +278,11 @@ export function useActualizarTecnico() {
 export function useCerrarTarea() {
   const api = useApi();
   return useMutacionIngreso<SinActor<CerrarTareaInput>>((input, personaId) => api.cerrarTarea({ ...input, personaId }));
+}
+
+export function useRegistrarAltaSistema() {
+  const api = useApi();
+  return useMutacionIngreso<IngresoId>((ingresoId, personaId) => api.registrarAltaSistema(ingresoId, { personaId }));
 }
 
 export function useCancelarIngreso() {

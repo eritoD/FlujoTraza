@@ -1,10 +1,12 @@
 import { diasHabiles } from "@/domain/fechas";
+import { motivosBloqueo, solicitudSuiteRegistrada } from "@/domain/frentes";
+import { estaAbierta } from "@/domain/solicitudes";
 import type { Contexto, Ingreso, LineaSolicitud, SesionCurso, Solicitud, TipoSolicitud } from "@/domain/types";
 
 export const ESTADOS = ["pendiente", "preparando", "lista", "entregada"] as const;
 export type EstadoMapa = typeof ESTADOS[number];
 export const TEXTO_ESTADO: Record<EstadoMapa, string> = {
-  pendiente: "Por preparar", preparando: "En preparación", lista: "Listo", entregada: "Entregado",
+  pendiente: "Bloqueado", preparando: "Parcial", lista: "Habilitado", entregada: "Completado",
 };
 export interface Frente { solicitud: Solicitud; linea: LineaSolicitud; estado: EstadoMapa }
 export interface FilaTecnico { ingreso: Ingreso; frentes: Partial<Record<TipoSolicitud, Frente>> }
@@ -19,8 +21,8 @@ export function filasTecnicos(ingresos: Ingreso[], solicitudes: Solicitud[]): Fi
       if (!ingreso || linea.estado === "anulada") continue;
       let fila = filas.get(ingreso.id);
       if (!fila) { fila = { ingreso, frentes: {} }; filas.set(ingreso.id, fila); }
-      const estado: EstadoMapa = linea.estado === "entregada" ? "entregada" : linea.estado === "lista" ? "lista"
-        : solicitud.estado === "en_preparacion" || linea.items.some(i => i.estado === "reservado" || i.estado === "entregado") ? "preparando" : "pendiente";
+      const estado: EstadoMapa = linea.estado === "entregada" ? "entregada" : linea.entregaParcialEl ? "preparando"
+        : accionDisponible(ingreso, solicitud.tipo) ? "lista" : "pendiente";
       fila.frentes[solicitud.tipo] = { solicitud, linea, estado };
     }
   }
@@ -40,15 +42,18 @@ export function momentoCurso(ingreso: Ingreso, sesiones: SesionCurso[], hoy: str
   return { tipo: "pendiente", texto: proxima ? "Próximo presencial" : "Sin hito de cursos registrado", fecha: proxima?.fecha };
 }
 
-export function accionFrente(fila: FilaTecnico, tipo: TipoSolicitud, sesiones: SesionCurso[], hoy: string) {
+function accionDisponible(ingreso: Ingreso, tipo: TipoSolicitud) {
+  if (tipo === "suite" && !solicitudSuiteRegistrada(ingreso)) return "Registrar solicitud Suite";
+  const bloqueos = motivosBloqueo(tipo, ingreso);
+  if (tipo === "suite" && bloqueos.some((b) => b.tipo === "alta_sistema")) return "Registrar alta en sistema";
+  if (bloqueos.length) return null;
+  return tipo === "suite" ? "Confirmar cuenta Suite" : "Importar entrega";
+}
+
+export function accionFrente(fila: FilaTecnico, tipo: TipoSolicitud) {
   const frente = fila.frentes[tipo];
-  if (!frente || frente.estado === "entregada") return null;
-  if (frente.estado === "lista") return frente.linea.bloqueadaPor.length ? null : "Entregar";
-  if (tipo === "suite") return fila.ingreso.tareas.cuenta.cerradaEl ? "Crear Traza Suite" : null;
-  const momento = momentoCurso(fila.ingreso, sesiones, hoy);
-  if (tipo === "epp" && (momento.tipo === "online" || momento.tipo === "presencial")) return "Preparar EPP";
-  if (tipo === "herramientas" && momento.tipo === "presencial") return "Preparar materiales";
-  return null;
+  if (!frente || frente.estado === "entregada" || !estaAbierta(frente.solicitud.estado)) return null;
+  return accionDisponible(fila.ingreso, tipo);
 }
 
 export function tiemposReales(filas: FilaTecnico[], ctx: Contexto) {
