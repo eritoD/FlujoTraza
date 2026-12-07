@@ -1,17 +1,17 @@
 .centro { display: grid; gap: 20px; min-width: 0; }
 .resumen { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; }
-.resumen > div { padding: 20px; border: 1px solid var(--line); border-radius: 12px; background: var(--surface); display: grid; gap: 8px; }
+.resumen > div { padding: 20px; border: 1px solid var(--line); border-radius: var(--r-lg); background: var(--surface); display: grid; gap: 8px; }
 .resumen span { color: var(--fg-2); font-size: 13px; }
 .resumen strong { font-size: 30px; font-weight: 600; letter-spacing: -.04em; color: var(--fg); }
 .resumen em { font-style: normal; font-size: 12px; letter-spacing: normal; font-weight: 400; }
 .resumen small, .nota { color: var(--muted); font-size: 12px; }
-.panel { background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 20px; min-width: 0; }
+.panel { background: var(--surface); border: 1px solid var(--line); border-radius: var(--r-lg); padding: 20px; min-width: 0; }
 .titulo { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 18px; }
 .titulo h2 { font-size: 17px; margin: 0 0 5px; color: var(--fg); }
 .titulo p { color: var(--muted); font-size: 13px; margin: 0; }
 .titulo > span { white-space: nowrap; font-size: 12px; color: var(--fg-2); }
 .mapa { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; }
-.estado { display: grid; text-align: left; gap: 5px; padding: 16px; border: 1px solid var(--line); border-radius: 8px; cursor: pointer; font: inherit; }
+.estado { display: grid; text-align: left; gap: 5px; padding: 16px; border: 1px solid var(--line); border-radius: var(--r); cursor: pointer; font: inherit; }
 .estado strong { font-size: 26px; }
 .estado small { font-size: 11px; }
 .estado[aria-pressed="true"] { outline: 2px solid var(--accent); outline-offset: 2px; }
@@ -21,12 +21,12 @@
 .entregada { background: var(--good-soft); color: var(--good-ink); }
 .nota { margin: 14px 0 0; line-height: 1.6; }
 .acciones, .grupos { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
-.accion { display: grid; gap: 7px; padding: 16px; border: 1px solid var(--line); border-radius: 8px; text-decoration: none; color: var(--fg); }
+.accion { display: grid; gap: 7px; padding: 16px; border: 1px solid var(--line); border-radius: var(--r); text-decoration: none; color: var(--fg); }
 .accion:hover { border-color: var(--accent); background: var(--surface-2); }
 .accion small { color: var(--muted); }
 .accion > span:last-child { color: var(--accent-ink); font-size: 12px; }
-.etiqueta { font-size: 11px; font-weight: 600; color: var(--accent-ink); text-transform: uppercase; letter-spacing: .04em; }
-.aviso { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 14px; margin-bottom: 14px; background: var(--warn-soft); color: var(--warn-ink); border-radius: 8px; font-size: 13px; }
+.etiqueta { font-size: 11px; font-weight: 600; color: var(--accent-ink); }
+.aviso { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 14px; margin-bottom: 14px; background: var(--warn-soft); color: var(--warn-ink); border-radius: var(--r); font-size: 13px; }
 .progreso { display: grid; grid-template-columns: 90px 1fr 40px; align-items: center; gap: 10px; margin-block: 12px; font-size: 13px; }
 .progreso progress { width: 100%; height: 8px; accent-color: var(--teal); }
 .botones, .seleccion { display: flex; align-items: center; flex-wrap: wrap; gap: 12px; }
@@ -39,7 +39,7 @@
 .tabla td:first-child { min-width: 210px; }
 .tabla small { display: block; font-size: 11px; color: var(--muted); margin-top: 6px; line-height: 1.5; }
 .tabla td > a:last-child { font-size: 12px; }
-.chip { display: inline-block; font-size: 12px; padding: 5px 9px; border-radius: 6px; font-weight: 500; text-decoration: none; }
+.chip { display: inline-block; font-size: 12px; padding: 5px 9px; border-radius: var(--r); font-weight: 500; text-decoration: none; }
 .chip:hover { text-decoration: underline; }
 .tabla .alerta { color: var(--crit-ink); }
 .vacio { padding: 25px; text-align: center; color: var(--muted); }

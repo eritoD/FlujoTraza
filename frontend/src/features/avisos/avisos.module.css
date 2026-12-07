@@ -10,7 +10,7 @@
 .tablaAvisos td:first-child { max-width: 340px; }
 .enlace { color: var(--accent-ink); }
 .filaAviso { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; margin-bottom: 5px; }
-.actividad h3 { margin: 0 0 8px; font-size: 11px; text-transform: uppercase; letter-spacing: .08em; color: var(--muted); font-weight: 600; }
+.actividad h3 { margin: 0 0 8px; font-size: 11px; color: var(--muted); font-weight: 600; }
 .actividad ul, .listaAvisos, .lineas { list-style: none; padding: 0; margin: 0; }
 .actividad li { padding: 9px 0; border-bottom: 1px solid var(--line); overflow-wrap: anywhere; }
 .actividad li:last-child { border-bottom: 0; }

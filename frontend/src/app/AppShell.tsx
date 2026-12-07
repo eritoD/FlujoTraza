@@ -1,13 +1,12 @@
 /**
- * Armazón común (DISENO-VISUAL.md §2): barra lateral con marca, selector de vista, secciones
- * (las pestañas de cada vista llegan con <Pestanas> por portal) y "Operando como" (Logística, RRHH y
- * Capacitación, con las personas del área de cada rol);
- * barra superior de contenido con fecha de corte, "Datos de ejemplo" e indicador de avisos
- * (Jefatura). Bajo 900 px la barra lateral pasa a barra superior pegajosa.
+ * Armazón común (formato de propuesta-flujo-simple.html): franja superior con la marca y el selector
+ * de vista en píldora; título de la vista; contenedor redondeado con cabecera (fecha de corte,
+ * "Datos de ejemplo", avisos de Jefatura), secciones (las pestañas llegan con <Pestanas> por portal),
+ * "Operando como" (roles con área) y el contenido.
  */
 import { createContext, Suspense, useContext, useEffect, useState, type ReactNode } from "react";
 import { createPortal } from "react-dom";
-import { Link, Outlet, useLocation, useNavigate } from "react-router-dom";
+import { Link, NavLink, Outlet, useLocation, useNavigate } from "react-router-dom";
 import { EstadoCarga } from "@/components/EstadoCarga";
 import { AREA_DE_ROL } from "@/domain/constantes";
 import { fmtLargo } from "@/domain/fechas";
@@ -19,13 +18,13 @@ import { portadaDe, rolDeRuta, useSesion } from "./SesionContext";
 import { SelectorTema } from "./tema";
 
 const BAJADA: Record<Rol, string> = {
-  jefatura: "Jefatura de proyecto · Seguimiento de incorporación",
-  rrhh: "RRHH · Personas y órdenes de ingreso",
-  capacitacion: "Capacitación · Cursos de inducción",
-  logistica: "Logística · Solicitudes de bodega",
-  acreditacion: "Acreditación · Ingresos y ventanas de folio",
-  ti: "TI · Correo y alta en sistema",
-  flota: "Flota · Coordinación de ingresos",
+  jefatura: "Seguimiento de la incorporación de técnicos",
+  rrhh: "Personas y órdenes de ingreso",
+  capacitacion: "Cursos de inducción",
+  logistica: "Solicitudes de bodega",
+  acreditacion: "Ingresos y ventanas de folio",
+  ti: "Correo y alta en sistema",
+  flota: "Coordinación de ingresos",
 };
 
 /** Opciones del selector "Vista", en orden. */
@@ -41,7 +40,7 @@ const VISTAS: { rol: Rol; texto: string }[] = [
 
 const SlotPestanas = createContext<HTMLElement | null>(null);
 
-/** Dibuja las pestañas de una vista dentro de la barra lateral (sección "Secciones"). */
+/** Dibuja las pestañas de una vista dentro de la fila de secciones del armazón. */
 export function Pestanas({ etiqueta, children }: { etiqueta: string; children: ReactNode }) {
   const slot = useContext(SlotPestanas);
   if (!slot) return null;
@@ -77,17 +76,12 @@ export function AppShell() {
 
   return (
     <div className={css.app}>
-      <aside className={css.lateral} aria-label="Navegación principal">
-        <div className={css.marca}>
-          <b>Ingresos de técnicos</b>
-          <span>{BAJADA[rol]}</span>
-        </div>
-
-        <section className={css.seccion}>
-          <h2 className={css.seccionTitulo}>
-            <IconoVista />
-            Vista
-          </h2>
+      <header className={css.opciones}>
+        <div className={css.opcionesInterior}>
+          <div className={css.marca}>
+            <b>Ingresos de técnicos</b>
+            <span>Elige la vista de tu área</span>
+          </div>
           <div className={css.vista} role="group" aria-label="Vista">
             {VISTAS.map((v) => (
               <button key={v.rol} type="button" aria-pressed={rol === v.rol} onClick={() => cambiarVista(v.rol)}>
@@ -95,22 +89,35 @@ export function AppShell() {
               </button>
             ))}
           </div>
-        </section>
+          <SelectorTema className={css.tema} />
+        </div>
+      </header>
 
-        <section className={css.seccion}>
-          <h2 className={css.seccionTitulo}>
-            <IconoSecciones />
-            Secciones
-          </h2>
-          <div ref={setSlot} className={css.slot} />
-          <nav className="tabs" aria-label="Coordinación de ingresos">
-            {rol === "acreditacion" && <Link to="/acreditacion">Casos y calendario</Link>}
-            <PreavisosLink rol={rol} actual={pathname === "/preavisos"} />
-          </nav>
-        </section>
+      <div className={css.intro}>
+        <h1>{VISTAS.find((v) => v.rol === rol)?.texto}</h1>
+        <p>{BAJADA[rol]}</p>
+      </div>
 
-        {personasArea.length ? (
-          <section className={css.seccion}>
+      <div className={css.marco}>
+        <header className={css.barra}>
+          <strong className={css.producto}>Traza Ingresos</strong>
+          <div className="meta">
+            {ctx ? <span className={css.corte}>Corte: {fmtLargo(ctx.hoy)}</span> : null}
+            {ctx?.datosDeEjemplo ? <span className="tag">Datos de ejemplo</span> : null}
+            {rol === "jefatura" && ctx ? <IndicadorAvisos /> : null}
+          </div>
+        </header>
+
+        <div className={css.secciones}>
+          <div className={css.pestanas}>
+            <div ref={setSlot} className={css.slot} />
+            <nav className="tabs" aria-label="Coordinación de ingresos">
+              {rol === "acreditacion" && <NavLink to="/acreditacion">Casos y calendario</NavLink>}
+              <PreavisosLink rol={rol} actual={pathname === "/preavisos"} />
+            </nav>
+          </div>
+
+          {personasArea.length ? (
             <label className={css.operando}>
               Operando como
               <select value={sesion.personaId} onChange={(e) => setPersona(e.target.value)}>
@@ -126,21 +133,8 @@ export function AppShell() {
                 ))}
               </select>
             </label>
-          </section>
-        ) : null}
-      </aside>
-
-      <div className={css.contenido}>
-        <header className={css.barra}>
-          <div className="meta">
-            {ctx ? <span>Corte: {fmtLargo(ctx.hoy)}</span> : null}
-            {ctx?.datosDeEjemplo ? <span className="tag">Datos de ejemplo</span> : null}
-          </div>
-          <div className="meta">
-            {rol === "jefatura" && ctx ? <IndicadorAvisos /> : null}
-            <SelectorTema />
-          </div>
-        </header>
+          ) : null}
+        </div>
 
         <SlotPestanas.Provider value={slot}>
           {contexto.isPending || contexto.isError ? (
@@ -172,22 +166,4 @@ function PreavisosLink({ rol, actual }: { rol: Rol; actual: boolean }) {
   return <Link to="/preavisos" aria-current={actual ? "page" : undefined}>
     Preavisos y compromisos{pendientes > 0 ? ` (${pendientes})` : ""}
   </Link>;
-}
-
-/* Íconos decorativos de los encabezados de sección (trazo en currentColor). */
-function IconoVista() {
-  return (
-    <svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true" focusable="false">
-      <rect x="2" y="3" width="12" height="10" rx="2" fill="none" stroke="currentColor" strokeWidth="1.5" />
-      <path d="M2 6.5h12" fill="none" stroke="currentColor" strokeWidth="1.5" />
-    </svg>
-  );
-}
-
-function IconoSecciones() {
-  return (
-    <svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true" focusable="false">
-      <path d="M3 13V8M8 13V3M13 13V6" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" />
-    </svg>
-  );
 }

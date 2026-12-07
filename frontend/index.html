@@ -5,13 +5,15 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
     <meta name="color-scheme" content="light dark" />
     <meta name="theme-color" content="#FFFFFF" media="(prefers-color-scheme: light)" />
-    <meta name="theme-color" content="#151618" media="(prefers-color-scheme: dark)" />
+    <meta name="theme-color" content="#17202B" media="(prefers-color-scheme: dark)" />
     <script>
       /* Aplica el tema guardado antes del primer pintado (misma lógica que src/app/tema.tsx). */
       try {
         var t = localStorage.getItem("traza.tema");
-        if (t === "claro" || t === "oscuro") document.documentElement.setAttribute("data-theme", t === "oscuro" ? "dark" : "light");
-      } catch (e) {}
+        if (t !== "sistema") document.documentElement.setAttribute("data-theme", t === "oscuro" ? "dark" : "light");
+      } catch (e) {
+        document.documentElement.setAttribute("data-theme", "light");
+      }
     </script>
     <title>Traza Ingresos</title>
   </head>

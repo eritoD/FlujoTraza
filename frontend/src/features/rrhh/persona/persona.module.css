@@ -13,7 +13,7 @@
 
 .hechos { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 1px; margin: 0; background: var(--line); border: 1px solid var(--line); border-radius: var(--r-lg); overflow: hidden; box-shadow: var(--sombra-panel); }
 .hechos > div { background: var(--surface); padding: 12px 16px; min-width: 0; }
-.hechos dt { font-size: var(--t-xs); text-transform: uppercase; letter-spacing: .05em; color: var(--muted); font-weight: 600; }
+.hechos dt { font-size: var(--t-xs); color: var(--muted); font-weight: 600; }
 .hechos dd { margin: 4px 0 0; font-size: 14px; font-weight: 500; display: flex; flex-wrap: wrap; gap: 4px 8px; align-items: center; }
 @media (max-width: 760px) { .hechos { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 
@@ -68,9 +68,9 @@
 .filaArea th { background: var(--surface-2); color: var(--fg-2); font-size: 12px; text-transform: none; letter-spacing: 0; font-weight: 600; padding-top: 6px; padding-bottom: 6px; }
 .filaArea[data-propia] th { background: var(--accent-soft); color: var(--accent-ink); }
 tr[data-propia] td { background: color-mix(in srgb, var(--accent-soft) 40%, transparent); }
-.tuArea { margin-left: 8px; font-size: var(--t-xs); text-transform: uppercase; letter-spacing: .05em; font-weight: 600; }
+.tuArea { margin-left: 8px; font-size: var(--t-xs); font-weight: 600; }
 
-.logistica :global(h4) { margin: 0 0 8px; font-size: var(--t-xs); text-transform: uppercase; letter-spacing: .08em; color: var(--muted); font-weight: 600; }
+.logistica :global(h4) { margin: 0 0 8px; font-size: var(--t-xs); color: var(--muted); font-weight: 600; }
 
 /* ---------- diálogo de cancelación ---------- */
 .formDialogo { display: grid; gap: 12px; }
@@ -85,6 +85,6 @@ tr[data-propia] td { background: color-mix(in srgb, var(--accent-soft) 40%, tran
 .lateralChips { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 12px; }
 .lateralDatos { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px 16px; margin: 0 0 14px; }
 .lateralDatos div { min-width: 0; }
-.lateralDatos dt { font-size: var(--t-xs); text-transform: uppercase; letter-spacing: .05em; color: var(--muted); font-weight: 600; }
+.lateralDatos dt { font-size: var(--t-xs); color: var(--muted); font-weight: 600; }
 .lateralDatos dd { margin: 2px 0 0; font-size: 13.5px; overflow-wrap: anywhere; }
 @media (max-width: 520px) { .lateralDatos { grid-template-columns: minmax(0, 1fr); } }

@@ -1,96 +1,68 @@
-/* Armazón: barra lateral (marca, vista, secciones, "Operando como") + columna de contenido.
-   DISENO-VISUAL.md §2 y rev. 3. Solo variables de tokens.css. El selector "Vista" admite 2 a 4 opciones. */
+/* Armazón con el formato de propuesta-flujo-simple.html. Solo variables de tokens.css. */
 
-.app { display: grid; grid-template-columns: var(--ancho-lateral) minmax(0, 1fr); min-height: 100dvh; }
+.app { min-height: 100dvh; padding-bottom: 24px; }
 
-/* ---------- barra lateral ---------- */
-.lateral { position: sticky; top: 0; height: 100dvh; overflow-y: auto; background: var(--surface-lateral); border-right: 1px solid var(--line); display: flex; flex-direction: column; gap: 20px; padding: 24px 0 24px; padding-left: env(safe-area-inset-left, 0px); z-index: 20; }
+/* ---------- franja superior: marca + selector de vista ---------- */
+.opciones { background: var(--surface); border-bottom: 1px solid var(--line); padding: 18px 24px; }
+.opcionesInterior { max-width: 1400px; margin: 0 auto; display: flex; align-items: center; gap: 16px 28px; flex-wrap: wrap; }
+.marca { display: grid; gap: 3px; }
+.marca b { font-size: 14px; color: var(--accent-ink); }
+.marca span { font-size: 11px; color: var(--muted); }
+.tema { margin-left: auto; }
 
-.marca { display: grid; gap: 4px; padding: 0 20px; }
-.marca b { font-size: 16px; font-weight: 700; color: var(--fg); letter-spacing: -0.01em; }
-.marca span { font-size: 12px; color: var(--muted); line-height: 1.4; }
-
-.seccion { margin: 0; }
-.slot { min-width: 0; }
-.seccion + .seccion { border-top: 1px solid var(--line); padding-top: 18px; }
-/* /jefatura/solicitudes/:id no dibuja pestañas: se oculta la sección vacía */
-.seccion:has(.slot:empty) { display: none; }
-
-.seccionTitulo { margin: 0 20px 6px; font-size: 11px; font-weight: 600; text-transform: uppercase; letter-spacing: .08em; color: var(--muted); display: flex; gap: 8px; align-items: center; }
-.seccionTitulo svg { flex: none; width: 14px; height: 14px; }
-
-/* ítems: botones de vista y enlaces de pestañas (ítems redondeados con margen lateral) */
-.vista { display: flex; flex-direction: column; gap: 2px; padding: 0 10px; }
-.lateral :global(nav.tabs) { padding: 0 10px; }
+/* selector en píldora (vistas y secciones) */
+.vista,
+.pestanas { display: flex; flex-wrap: wrap; gap: 3px; padding: 4px; background: var(--surface-3); border: 1px solid var(--line); border-radius: var(--r-xl); }
 .vista button,
-.lateral :global(nav.tabs a) { display: block; width: 100%; text-align: left; padding: 8px 12px 8px 14px; border: 0; border-radius: var(--r); background: none; color: var(--fg-2); font-size: 13.5px; font-weight: 500; line-height: 1.35; position: relative; text-decoration: none; cursor: pointer; white-space: normal; }
+.pestanas :global(nav.tabs a) { border: 0; border-radius: var(--r-pill); background: transparent; color: var(--muted); padding: 8px 16px; font-size: 13px; line-height: 1.35; text-decoration: none; white-space: nowrap; cursor: pointer; }
 .vista button:hover,
-.lateral :global(nav.tabs a:hover) { color: var(--fg); background: var(--surface-2); }
+.pestanas :global(nav.tabs a:hover) { color: var(--fg); background: var(--surface); }
 .vista button[aria-pressed="true"],
-.lateral :global(nav.tabs a[aria-current="page"]) { background: var(--accent-soft); color: var(--accent-ink); font-weight: 600; }
-.vista button[aria-pressed="true"]::before,
-.lateral :global(nav.tabs a[aria-current="page"])::before { content: ""; position: absolute; left: 0; top: 8px; bottom: 8px; width: 3px; border-radius: 0 3px 3px 0; background: var(--accent); }
-.vista button:focus-visible,
-.lateral :global(nav.tabs a:focus-visible) { outline: 2px solid var(--focus); outline-offset: -2px; }
+.pestanas :global(nav.tabs a[aria-current="page"]) { background: var(--btn-primario); color: var(--on-accent); }
 
-.lateral :global(nav.tabs) { flex-direction: column; gap: 2px; overflow: visible; }
-.lateral :global(nav.tabs a) { border-bottom: 0; }
+/* ---------- título de la vista ---------- */
+.intro { max-width: 1400px; margin: 24px auto 20px; padding: 0 24px; }
+.intro h1 { margin: 0; font-size: 21px; letter-spacing: -.4px; }
+.intro p { margin: 6px 0 0; color: var(--muted); font-size: 13px; }
 
-.operando { display: grid; gap: 6px; padding: 0 20px; font-size: 11px; font-weight: 600; text-transform: uppercase; letter-spacing: .08em; color: var(--muted); }
-.operando select { width: 100%; height: 36px; border: 1px solid var(--line-strong); background: var(--surface); color: var(--fg); border-radius: var(--r); padding: 0 10px; font-size: 13px; font-weight: 400; text-transform: none; letter-spacing: 0; }
-.operando select:hover { border-color: var(--muted); }
+/* ---------- contenedor principal ---------- */
+/* sin overflow oculto: recortaría el desplegable de avisos */
+.marco { max-width: 1352px; margin: 0 auto; background: var(--surface); border: 1px solid var(--line); border-radius: var(--r-xl); }
+.barra { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; padding: 18px 28px; border-bottom: 1px solid var(--line); border-radius: var(--r-xl) var(--r-xl) 0 0; position: relative; z-index: 15; }
+.producto { display: flex; align-items: center; gap: 10px; font-size: 17px; letter-spacing: -.3px; }
+.producto::before { content: ""; width: 10px; height: 22px; border-radius: var(--r-pill); background: var(--accent); }
+.corte { background: var(--accent-soft); color: var(--accent-ink); padding: 6px 11px; border-radius: var(--r-pill); font-size: 11px; }
 
-/* ---------- columna de contenido ---------- */
-.contenido { min-width: 0; }
-.barra { display: flex; justify-content: flex-end; align-items: center; gap: 16px; flex-wrap: wrap; max-width: 1400px; margin: 0 auto; padding: 16px max(28px, env(safe-area-inset-right, 0px)) 0 28px; position: relative; z-index: 15; }
+.secciones { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; padding: 18px 28px 0; }
+.pestanas { min-width: 0; max-width: 100%; }
+.pestanas :global(nav.tabs) { display: flex; flex-wrap: wrap; gap: 3px; }
+.slot { min-width: 0; }
+.slot:empty,
+.pestanas > :global(nav.tabs):empty { display: none; }
+/* /jefatura/solicitudes/:id no dibuja pestañas */
+.secciones:has(.slot:empty):has(nav:empty):not(:has(select)) { display: none; }
+.pestanas :global(nav.tabs) { overflow: visible; max-width: 100%; }
+.slot > :global(nav.tabs):empty { display: none; }
+.pestanas :global(nav.tabs a) { border-bottom: 0; }
+
+.operando { display: inline-flex; align-items: center; gap: 8px; margin-left: auto; font-size: 12px; color: var(--muted); }
+.operando select { height: 36px; max-width: 60vw; border: 1px solid var(--line-strong); background: var(--surface); color: var(--fg); border-radius: var(--r-pill); padding: 0 12px; font-size: 13px; }
 
 @media (prefers-reduced-motion: no-preference) {
   .vista button,
-  .lateral :global(nav.tabs a) { transition: color .15s ease, background-color .15s ease; }
+  .pestanas :global(nav.tabs a) { transition: color .15s ease, background-color .15s ease; }
 }
 
-/* ---------- ≤ 900 px: la barra lateral pasa a barra superior pegajosa ---------- */
-@media (max-width: 900px) {
-  .app { grid-template-columns: minmax(0, 1fr); }
-
-  .lateral { position: sticky; top: env(safe-area-inset-top, 0px); height: auto; flex-direction: row; flex-wrap: wrap; align-items: center; gap: 8px 16px; padding: 10px max(16px, env(safe-area-inset-right, 0px)) 0 max(16px, env(safe-area-inset-left, 0px)); overflow: visible; border-right: 0; border-bottom: 1px solid var(--line); box-shadow: var(--sombra-panel); }
-
-  .marca { padding: 0; flex: 1 1 auto; min-width: 0; }
-  .marca b { font-size: 15px; }
-
-  .seccion + .seccion { border-top: 0; padding-top: 0; }
-  /* títulos ocultos visualmente, accesibles para lectores de pantalla */
-  .seccionTitulo { position: absolute; width: 1px; height: 1px; margin: 0; padding: 0; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
-
-  /* vista: control segmentado; con 3–4 opciones se reparte en columnas iguales */
-  .seccion:has(.vista) { flex: 1 1 auto; min-width: 0; }
-  .vista { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, auto); gap: 2px; padding: 3px; background: var(--surface-3); border-radius: var(--r); }
-  .vista button { width: auto; min-height: 30px; padding: 4px 12px; border-radius: 6px; font-size: 13px; text-align: center; white-space: nowrap; }
-  .vista button:hover { background: var(--surface-2); }
-  .vista button[aria-pressed="true"] { background: var(--surface); color: var(--fg); box-shadow: var(--sombra-panel); }
-  .vista button[aria-pressed="true"]::before { content: none; }
-  .vista button:focus-visible { outline-offset: 1px; }
-
-  /* secciones: pestañas horizontales con desplazamiento propio */
-  .seccion:has(.slot) { flex: 1 1 100%; min-width: 0; order: 3; }
-  .lateral :global(nav.tabs) { flex-direction: row; gap: 4px; overflow-x: auto; padding: 0; }
-  .lateral :global(nav.tabs a) { width: auto; padding: 10px 12px; border-radius: 0; white-space: nowrap; border-bottom: 2px solid transparent; }
-  .lateral :global(nav.tabs a:hover) { background: none; }
-  .lateral :global(nav.tabs a[aria-current="page"]) { background: none; color: var(--fg); border-bottom-color: var(--accent); }
-  .lateral :global(nav.tabs a[aria-current="page"])::before { content: none; }
-
-  .operando { display: inline-flex; align-items: center; gap: 8px; padding: 0; font-size: 12px; text-transform: none; letter-spacing: 0; font-weight: 500; color: var(--fg-2); }
-  .operando select { width: auto; max-width: 60vw; height: 32px; }
-
-  .barra { padding: 12px 16px 0; }
-  /* con el desplegable de avisos abierto, la barra queda sobre la barra superior pegajosa */
-  .barra:has([aria-expanded="true"]) { z-index: 21; }
+@media (max-width: 1400px) {
+  .marco { margin-inline: 24px; }
 }
 
-/* Teléfonos: con 3 o más vistas el selector pasa a grilla 2×2 a todo el ancho. */
-@media (max-width: 560px) {
-  .seccion:has(.vista) { flex-basis: 100%; }
-  .vista { grid-auto-flow: row; grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  .vista button { padding: 4px 8px; font-size: 12.5px; white-space: normal; }
-  .barra { justify-content: space-between; gap: 8px 12px; }
+@media (max-width: 850px) {
+  .opciones { padding: 14px 16px; }
+  .intro { padding: 0 16px; margin: 18px auto 14px; }
+  .marco { margin-inline: 10px; border-radius: var(--r-lg); }
+  .barra { padding: 14px; }
+  .secciones { padding: 14px 14px 0; }
+  .vista button,
+  .pestanas :global(nav.tabs a) { padding: 8px 12px; font-size: 12.5px; }
 }

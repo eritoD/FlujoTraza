@@ -16,54 +16,54 @@
   color-scheme: light;
 
   /* ---------- superficies y texto ---------- */
-  --bg: #F6F7F9;              /* fondo de página */
+  --bg: #F3F6F9;              /* fondo de página */
   --surface: #FFFFFF;         /* tarjetas, paneles, cabeceras de tabla */
-  --surface-2: #F2F4F7;       /* hover de fila, pistas, filas de grupo, inputs */
-  --surface-3: #E8EBF0;       /* hover sobre surface-2, control segmentado */
+  --surface-2: #F5F8FB;       /* hover de fila, pistas, filas de grupo, inputs */
+  --surface-3: #E9EFF5;       /* hover sobre surface-2, control segmentado */
   --surface-lateral: #FFFFFF; /* barra lateral */
-  --fg: #14161B;
-  --fg-2: #434955;
-  --muted: #5F6672;
-  --line: #E4E7EC;            /* grilla y separadores */
-  --line-strong: #CDD2DA;     /* bordes de inputs y botones */
+  --fg: #26394B;
+  --fg-2: #44596E;
+  --muted: #5F7083;
+  --line: #E4EAF1;            /* grilla y separadores */
+  --line-strong: #D3DDE8;     /* bordes de inputs y botones */
 
-  /* ---------- marca: índigo + secundario teal ---------- */
-  --accent: #4F46E5;
-  --accent-ink: #4338CA;      /* enlaces y texto de acento */
-  --accent-soft: #EEF0FD;     /* fondo de selección / ítem activo */
-  --btn-primario: #4F46E5;
-  --btn-primario-hover: #4338CA;
+  /* ---------- marca: azul acero + secundario verde ---------- */
+  --accent: #315E85;
+  --accent-ink: #294E70;      /* enlaces y texto de acento */
+  --accent-soft: #EAF2FB;     /* fondo de selección / ítem activo */
+  --btn-primario: #315E85;
+  --btn-primario-hover: #294E70;
   --on-accent: #FFFFFF;       /* texto sobre --btn-primario / --accent */
-  --focus: #4F46E5;           /* contorno de foco */
-  --teal: #108D83;
-  --teal-ink: #0D6E66;
-  --teal-soft: #E6F4F2;
+  --focus: #265C91;           /* contorno de foco */
+  --teal: #3F7F70;
+  --teal-ink: #2F6558;
+  --teal-soft: #E9F4F1;
 
   /* ---------- semáforo: relleno / tinta / fondo suave ---------- */
-  --good: #238D58; --good-ink: #17693F; --good-soft: #E7F5EC;
+  --good: #3F8A64; --good-ink: #2F6248; --good-soft: #EAF4EF;
   --warn: #BE7C0A; --warn-ink: #8A4B05; --warn-soft: #FDF2DF;
   --crit: #D1322C; --crit-ink: #B02822; --crit-soft: #FDECEB;
   --on-crit: #FFFFFF;         /* texto sobre --crit (.mk.vencida) */
 
-  /* ---------- rampa ordinal de estados del ingreso (acero → índigo profundo) ----------
+  /* ---------- rampa ordinal de estados del ingreso (azul acero, de claro a profundo) ----------
      Todas ≥ 3:1 sobre --surface; --on-stN es el texto de cada segmento (≥ 4.5:1). */
-  --st1: #7E93B1; --st2: #6682D3; --st3: #6068E3; --st4: #514AE5; --st5: #402DD7; --st6: #3C2499;
-  --st-x: #8C9099;
-  --on-st1: #14161B; --on-st2: #14161B; --on-st3: #FFFFFF; --on-st4: #FFFFFF; --on-st5: #FFFFFF; --on-st6: #FFFFFF;
+  --st1: #7D93A9; --st2: #5F89B0; --st3: #47759F; --st4: #38668F; --st5: #2C5478; --st6: #1F3E5A;
+  --st-x: #8F99A4;
+  --on-st1: #101820; --on-st2: #101820; --on-st3: #FFFFFF; --on-st4: #FFFFFF; --on-st5: #FFFFFF; --on-st6: #FFFFFF;
   --on-st-x: #14161B;
 
   /* ---------- gráficos ---------- */
-  --graf-1: #4F46E5;          /* serie principal (sólida) */
-  --graf-2: #108D83;          /* serie secundaria (punteada) */
-  --graf-3: #6682D3;
-  --graf-4: #7E93B1;
-  --graf-grid: #E4E7EC;
+  --graf-1: #315E85;          /* serie principal (sólida) */
+  --graf-2: #3F7F70;          /* serie secundaria (punteada) */
+  --graf-3: #5F89B0;
+  --graf-4: #7D93A9;
+  --graf-grid: #E4EAF1;
   --graf-area: .16;           /* opacidad del área bajo la serie principal */
   --graf-area-2: .10;
 
   /* ---------- superficies invertidas (tooltip, toast) ---------- */
-  --inverso-bg: #1F2228;
-  --inverso-fg: #F4F5F7;
+  --inverso-bg: #26394B;
+  --inverso-fg: #F5F8FB;
 
   /* ---------- sombras y velo ---------- */
   --sombra-panel: 0 1px 2px rgba(16, 24, 40, .05), 0 1px 3px rgba(16, 24, 40, .04);
@@ -72,18 +72,18 @@
   --scrim: rgba(15, 18, 25, .40);
 
   /* ---------- alias heredados (valores planos) ---------- */
-  --c-azul: #4F46E5;
-  --c-celeste: #6682D3;
-  --c-morado: #4F46E5;
-  --c-rosa: #108D83;          /* secundario teal */
-  --c-cian: #108D83;
-  --c-magenta: #4F46E5;
-  --c-violeta: #4338CA;
-  --grad-rosa-a: #4F46E5; --grad-rosa-b: #4F46E5;
-  --grad-cian-a: #0D6E66; --grad-cian-b: #0D6E66;
+  --c-azul: #315E85;
+  --c-celeste: #5F89B0;
+  --c-morado: #315E85;
+  --c-rosa: #3F7F70;          /* secundario teal */
+  --c-cian: #3F7F70;
+  --c-magenta: #315E85;
+  --c-violeta: #294E70;
+  --grad-rosa-a: #315E85; --grad-rosa-b: #315E85;
+  --grad-cian-a: #2F6558; --grad-cian-b: #2F6558;
   --on-grad: #FFFFFF;
-  --on-neon: #14161B;
-  --banda-activa: #EEF0FD;
+  --on-neon: #101820;
+  --banda-activa: #EAF2FB;
   --velo-claro: transparent;
   --fondo-halo: transparent;
   --brillo-cian: 0 0 0 transparent;
@@ -94,57 +94,57 @@
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme="light"]) {
     color-scheme: dark;
-    --bg: #111214; --surface: #1A1B1E; --surface-2: #222327; --surface-3: #2B2C31; --surface-lateral: #151618;
-    --fg: #ECEDEF; --fg-2: #B5B9C1; --muted: #8E939C; --line: #2A2C31; --line-strong: #3D4047;
-    --accent: #818CF8; --accent-ink: #A5B0FB; --accent-soft: #25274A;
-    --btn-primario: #5B54E6; --btn-primario-hover: #6862EC; --on-accent: #FFFFFF; --focus: #A5B0FB;
-    --teal: #2EB8AD; --teal-ink: #5ED0C6; --teal-soft: #15292A;
+    --bg: #121A23; --surface: #1A2430; --surface-2: #202C3A; --surface-3: #293747; --surface-lateral: #17202B;
+    --fg: #E8EEF4; --fg-2: #BCC9D6; --muted: #93A4B6; --line: #2A3847; --line-strong: #3B4C5F;
+    --accent: #7FAAD2; --accent-ink: #A6C8E8; --accent-soft: #243A52;
+    --btn-primario: #3D6E99; --btn-primario-hover: #477BA8; --on-accent: #FFFFFF; --focus: #A6C8E8;
+    --teal: #5FB3A0; --teal-ink: #84CCBC; --teal-soft: #1B3235;
     --good: #36BC79; --good-ink: #6DD39E; --good-soft: #14271D;
     --warn: #E09A2E; --warn-ink: #EBB860; --warn-soft: #2D2415;
     --crit: #EA6F69; --crit-ink: #F2918C; --crit-soft: #351B1C; --on-crit: #111214;
-    --st1: #C4CFDF; --st2: #9FB1E9; --st3: #8D94EF; --st4: #827DF1; --st5: #7B6EEA; --st6: #6851DA;
-    --st-x: #7D818A;
-    --on-st1: #111214; --on-st2: #111214; --on-st3: #111214; --on-st4: #111214; --on-st5: #111214; --on-st6: #FFFFFF;
-    --on-st-x: #111214;
-    --graf-1: #8E89F5; --graf-2: #2EB8AD; --graf-3: #9FB1E9; --graf-4: #C4CFDF; --graf-grid: #2A2C31;
+    --st1: #C5D5E4; --st2: #A6C1DB; --st3: #8CB0D1; --st4: #759FC6; --st5: #618EB8; --st6: #4A769F;
+    --st-x: #7E8995;
+    --on-st1: #101820; --on-st2: #101820; --on-st3: #101820; --on-st4: #101820; --on-st5: #101820; --on-st6: #FFFFFF;
+    --on-st-x: #101820;
+    --graf-1: #7FAAD2; --graf-2: #5FB3A0; --graf-3: #A6C1DB; --graf-4: #C5D5E4; --graf-grid: #2A3847;
     --graf-area: .22; --graf-area-2: .12;
-    --inverso-bg: #ECEDEF; --inverso-fg: #17181B;
+    --inverso-bg: #E8EEF4; --inverso-fg: #17202B;
     --sombra-panel: 0 1px 2px rgba(0, 0, 0, .30);
     --sombra-hover: 0 2px 4px rgba(0, 0, 0, .35), 0 6px 14px rgba(0, 0, 0, .25);
     --sombra-flotante: 0 12px 32px rgba(0, 0, 0, .55), 0 0 0 1px rgba(255, 255, 255, .04);
     --scrim: rgba(0, 0, 0, .60);
-    --c-azul: #818CF8; --c-celeste: #9FB1E9; --c-morado: #818CF8; --c-rosa: #2EB8AD; --c-cian: #2EB8AD;
-    --c-magenta: #818CF8; --c-violeta: #6851DA;
-    --grad-rosa-a: #5B54E6; --grad-rosa-b: #5B54E6; --grad-cian-a: #136D65; --grad-cian-b: #136D65;
-    --on-grad: #FFFFFF; --on-neon: #111214; --banda-activa: #25274A;
+    --c-azul: #7FAAD2; --c-celeste: #A6C1DB; --c-morado: #7FAAD2; --c-rosa: #5FB3A0; --c-cian: #5FB3A0;
+    --c-magenta: #7FAAD2; --c-violeta: #4A769F;
+    --grad-rosa-a: #3D6E99; --grad-rosa-b: #3D6E99; --grad-cian-a: #2F6E62; --grad-cian-b: #2F6E62;
+    --on-grad: #FFFFFF; --on-neon: #101820; --banda-activa: #243A52;
   }
 }
 
 :root[data-theme="dark"] {
   color-scheme: dark;
-  --bg: #111214; --surface: #1A1B1E; --surface-2: #222327; --surface-3: #2B2C31; --surface-lateral: #151618;
-  --fg: #ECEDEF; --fg-2: #B5B9C1; --muted: #8E939C; --line: #2A2C31; --line-strong: #3D4047;
-  --accent: #818CF8; --accent-ink: #A5B0FB; --accent-soft: #25274A;
-  --btn-primario: #5B54E6; --btn-primario-hover: #6862EC; --on-accent: #FFFFFF; --focus: #A5B0FB;
-  --teal: #2EB8AD; --teal-ink: #5ED0C6; --teal-soft: #15292A;
+  --bg: #121A23; --surface: #1A2430; --surface-2: #202C3A; --surface-3: #293747; --surface-lateral: #17202B;
+  --fg: #E8EEF4; --fg-2: #BCC9D6; --muted: #93A4B6; --line: #2A3847; --line-strong: #3B4C5F;
+  --accent: #7FAAD2; --accent-ink: #A6C8E8; --accent-soft: #243A52;
+  --btn-primario: #3D6E99; --btn-primario-hover: #477BA8; --on-accent: #FFFFFF; --focus: #A6C8E8;
+  --teal: #5FB3A0; --teal-ink: #84CCBC; --teal-soft: #1B3235;
   --good: #36BC79; --good-ink: #6DD39E; --good-soft: #14271D;
   --warn: #E09A2E; --warn-ink: #EBB860; --warn-soft: #2D2415;
   --crit: #EA6F69; --crit-ink: #F2918C; --crit-soft: #351B1C; --on-crit: #111214;
-  --st1: #C4CFDF; --st2: #9FB1E9; --st3: #8D94EF; --st4: #827DF1; --st5: #7B6EEA; --st6: #6851DA;
-  --st-x: #7D818A;
-  --on-st1: #111214; --on-st2: #111214; --on-st3: #111214; --on-st4: #111214; --on-st5: #111214; --on-st6: #FFFFFF;
-  --on-st-x: #111214;
-  --graf-1: #8E89F5; --graf-2: #2EB8AD; --graf-3: #9FB1E9; --graf-4: #C4CFDF; --graf-grid: #2A2C31;
+  --st1: #C5D5E4; --st2: #A6C1DB; --st3: #8CB0D1; --st4: #759FC6; --st5: #618EB8; --st6: #4A769F;
+  --st-x: #7E8995;
+  --on-st1: #101820; --on-st2: #101820; --on-st3: #101820; --on-st4: #101820; --on-st5: #101820; --on-st6: #FFFFFF;
+  --on-st-x: #101820;
+  --graf-1: #7FAAD2; --graf-2: #5FB3A0; --graf-3: #A6C1DB; --graf-4: #C5D5E4; --graf-grid: #2A3847;
   --graf-area: .22; --graf-area-2: .12;
-  --inverso-bg: #ECEDEF; --inverso-fg: #17181B;
+  --inverso-bg: #E8EEF4; --inverso-fg: #17202B;
   --sombra-panel: 0 1px 2px rgba(0, 0, 0, .30);
   --sombra-hover: 0 2px 4px rgba(0, 0, 0, .35), 0 6px 14px rgba(0, 0, 0, .25);
   --sombra-flotante: 0 12px 32px rgba(0, 0, 0, .55), 0 0 0 1px rgba(255, 255, 255, .04);
   --scrim: rgba(0, 0, 0, .60);
-  --c-azul: #818CF8; --c-celeste: #9FB1E9; --c-morado: #818CF8; --c-rosa: #2EB8AD; --c-cian: #2EB8AD;
-  --c-magenta: #818CF8; --c-violeta: #6851DA;
-  --grad-rosa-a: #5B54E6; --grad-rosa-b: #5B54E6; --grad-cian-a: #136D65; --grad-cian-b: #136D65;
-  --on-grad: #FFFFFF; --on-neon: #111214; --banda-activa: #25274A;
+  --c-azul: #7FAAD2; --c-celeste: #A6C1DB; --c-morado: #7FAAD2; --c-rosa: #5FB3A0; --c-cian: #5FB3A0;
+  --c-magenta: #7FAAD2; --c-violeta: #4A769F;
+  --grad-rosa-a: #3D6E99; --grad-rosa-b: #3D6E99; --grad-cian-a: #2F6E62; --grad-cian-b: #2F6E62;
+  --on-grad: #FFFFFF; --on-neon: #101820; --banda-activa: #243A52;
 }
 
 /* ---------- independientes del tema ---------- */
@@ -161,7 +161,7 @@
   --grad-crit: var(--crit);
 
   /* tipografía */
-  --font: "IBM Plex Sans", "Segoe UI", system-ui, -apple-system, sans-serif;
+  --font: Arial, Helvetica, sans-serif;
   --mono: "IBM Plex Mono", ui-monospace, "SFMono-Regular", Menlo, monospace;
   --t-xs: 11px;    /* rótulos en mayúsculas, ejes */
   --t-sm: 12.5px;  /* bajadas, celdas secundarias */
@@ -170,11 +170,11 @@
   --t-xl: 22px;    /* título de página */
 
   /* radios */
-  --r: 8px;
-  --r-lg: 12px;
+  --r: 10px;          /* marcas, tarjetas chicas, áreas de texto */
+  --r-lg: 14px;       /* paneles y tablas */
+  --r-xl: 20px;       /* contenedor principal y diálogos */
   --r-pill: 999px;
 
   /* medidas de layout */
-  --ancho-lateral: 248px;
-  --alto-barra-movil: 116px;   /* alto aproximado de la barra superior bajo 900 px */
+  --alto-barra-movil: 116px;
 }

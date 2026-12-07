@@ -1,14 +1,14 @@
 /* Bandeja de solicitudes (paquete C). Solo variables de tokens.css. */
 
-.cabecera h1 { margin: 0; font-size: var(--t-xl); font-weight: 600; color: var(--fg); letter-spacing: -0.01em; }
+.cabecera h1 { margin: 0; font-size: 20px; font-weight: 600; color: var(--fg); letter-spacing: -0.01em; }
 .cabecera p { margin: 4px 0 0; color: var(--muted); font-size: 13px; }
 .cabecera p b { color: var(--fg-2); font-weight: 600; }
 
 /* Pestañas de etapa con contador */
-.pestanas { display: flex; gap: 4px; overflow-x: auto; border-bottom: 1px solid var(--line); padding: 0 8px; }
-.pestanas a { display: inline-flex; align-items: center; gap: 8px; padding: 12px 10px 10px; text-decoration: none; color: var(--fg-2); font-weight: 500; border-bottom: 2px solid transparent; margin-bottom: -1px; white-space: nowrap; }
-.pestanas a:hover { color: var(--fg); }
-.pestanas a[aria-current="page"] { color: var(--fg); border-bottom-color: var(--accent); font-weight: 600; }
+.pestanas { display: flex; gap: 3px; overflow-x: auto; width: fit-content; max-width: 100%; padding: 4px; background: var(--surface-3); border: 1px solid var(--line); border-radius: var(--r-pill); }
+.pestanas a { display: inline-flex; align-items: center; gap: 8px; padding: 7px 14px; border-radius: var(--r-pill); text-decoration: none; color: var(--muted); white-space: nowrap; }
+.pestanas a:hover { color: var(--fg); background: var(--surface); }
+.pestanas a[aria-current="page"] { background: var(--btn-primario); color: var(--on-accent); }
 .pestanas a:focus-visible { outline: 2px solid var(--focus); outline-offset: -2px; border-radius: var(--r); }
 .contador { min-width: 22px; padding: 1px 8px; border-radius: var(--r-pill); background: var(--surface-3); border: 0; color: var(--fg-2); font-size: 12px; font-weight: 600; text-align: center; font-variant-numeric: tabular-nums; }
 .pestanas a[aria-current="page"] .contador { background: var(--accent-soft); color: var(--accent-ink); }
@@ -29,7 +29,7 @@
 .cPlazo { width: 210px; }
 .cAccion { width: 1%; text-align: right; white-space: nowrap; }
 .linea1 { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; font-weight: 500; }
-.modalidad { font-size: 11px; text-transform: uppercase; letter-spacing: .05em; color: var(--muted); border: 1px solid var(--line-strong); border-radius: var(--r-pill); padding: 0 8px; font-weight: 600; }
+.modalidad { font-size: 11px; color: var(--muted); border: 1px solid var(--line-strong); border-radius: var(--r-pill); padding: 0 8px; font-weight: 600; }
 .sinTomar { color: var(--warn-ink); font-weight: 500; }
 .abrir { display: inline-flex; align-items: center; text-decoration: none; color: inherit; }
 
@@ -53,7 +53,7 @@
   .tabla td { display: block; border: 0; padding: 0 !important; grid-column: 1 / -1; }
   .tabla td.cPlazo { grid-column: 1; width: auto; }
   .tabla td.cAccion { grid-column: 2; grid-row: 1; text-align: right; }
-  .tabla td[data-etiqueta]::before { content: attr(data-etiqueta); display: block; font-size: 11px; text-transform: uppercase; letter-spacing: .05em; color: var(--muted); margin-bottom: 2px; }
+  .tabla td[data-etiqueta]::before { content: attr(data-etiqueta); display: block; font-size: 11px; color: var(--muted); margin-bottom: 2px; }
   .cuerpo { padding: 0 12px; }
   .filtros :global(.field) { flex: 1 1 140px; }
   .filtros :global(.field select), .filtros :global(.field input) { min-width: 0; width: 100%; }

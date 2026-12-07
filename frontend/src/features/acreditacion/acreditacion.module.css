@@ -11,7 +11,7 @@
   flex-wrap: wrap;
 }
 
-.cabecera h1 { margin: 0 0 4px; }
+.cabecera h1 { margin: 0 0 4px; font-size: 20px; }
 .cabecera p { margin: 0; color: var(--muted); }
 .corte { display: none; }
 .corte time { font-weight: 600; }
@@ -152,12 +152,10 @@ button.tarjeta[aria-pressed="true"] { border-color: var(--accent); background: v
 .resumenTexto > span { color: var(--muted); font-size: var(--t-xs); }
 
 /* ---------- Pestañas y maestro-detalle ---------- */
-.pestanas { display: flex; gap: 4px; border-bottom: 1px solid var(--line); }
-.pestanas button {
-  padding: 8px 14px; border: 0; border-bottom: 2px solid transparent; background: none; font: inherit;
-  color: var(--muted); cursor: pointer; margin-bottom: -1px;
-}
-.pestanas button[aria-selected="true"] { color: var(--accent-ink); border-bottom-color: var(--accent); font-weight: 600; }
+.pestanas { display: flex; flex-wrap: wrap; gap: 3px; width: fit-content; max-width: 100%; padding: 4px; background: var(--surface-3); border: 1px solid var(--line); border-radius: var(--r-xl); }
+.pestanas button { padding: 7px 14px; border: 0; border-radius: var(--r-pill); background: transparent; color: var(--muted); font: inherit; cursor: pointer; }
+.pestanas button:hover { color: var(--fg); background: var(--surface); }
+.pestanas button[aria-selected="true"] { background: var(--btn-primario); color: var(--on-accent); }
 .maestro { display: grid; grid-template-columns: minmax(300px, 380px) minmax(0, 1fr); gap: 16px; align-items: start; }
 .lateral { display: grid; gap: 10px; position: sticky; top: 12px; max-height: calc(100vh - 24px); overflow-y: auto; align-content: start; }
 .detalle { min-width: 0; }
@@ -267,7 +265,7 @@ button.tarjeta[aria-pressed="true"] { border-color: var(--accent); background: v
 .rejilla { border: 1px solid var(--line); border-radius: var(--r); overflow: hidden; }
 .rejillaCabecera, .semana { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); }
 .rejillaCabecera { background: var(--surface-2); border-bottom: 1px solid var(--line); }
-.rejillaCabecera span { padding: 6px 8px; font-size: var(--t-xs); font-weight: 600; color: var(--muted); text-transform: uppercase; letter-spacing: .04em; }
+.rejillaCabecera span { padding: 6px 8px; font-size: var(--t-xs); font-weight: 600; color: var(--muted); }
 .semana + .semana { border-top: 1px solid var(--line); }
 .celda {
   position: relative; min-height: 112px; padding: 6px 6px 12px; border-inline-start: 1px solid var(--line);
@@ -308,7 +306,7 @@ button.tarjeta[aria-pressed="true"] { border-color: var(--accent); background: v
 .agendaTitulo h2 { margin: 0; font-size: 16px; }
 .agendaResumen { display: flex; gap: 6px; flex-wrap: wrap; }
 .agendaGrupo { display: grid; gap: 6px; }
-.agendaGrupo > h3 { margin: 0; font-size: var(--t-xs); text-transform: uppercase; letter-spacing: .05em; color: var(--muted); display: flex; gap: 6px; align-items: center; }
+.agendaGrupo > h3 { margin: 0; font-size: var(--t-xs); color: var(--muted); display: flex; gap: 6px; align-items: center; }
 .agendaGrupo > h3 span { background: var(--surface-3); border-radius: var(--r-pill); padding: 0 7px; font-size: 11px; color: var(--fg-2); }
 .agendaGrupo[data-grupo="vencido"] > h3 { color: var(--crit-ink); }
 .agendaLista { display: grid; gap: 6px; padding: 0; margin: 0; list-style: none; }

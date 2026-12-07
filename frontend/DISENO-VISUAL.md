@@ -872,3 +872,18 @@ rampa" es informativo (sin mínimo): los segmentos se separan además por un hue
 | `--st5` / `--st6` | vecinos rampa | — | 1,35 | 1,39 |
 
 Resultado: 0 pares bajo el mínimo en ambos temas.
+
+---
+
+## Revisión 4: formato de `propuesta-flujo-simple.html` (vigente)
+
+Reemplaza a las revisiones anteriores en paleta, tipografía, radios y armazón. La referencia es
+`../propuesta-flujo-simple.html`.
+
+- **Armazón:** sin barra lateral. Franja superior con selector de vista en píldora, título de la vista y
+  contenedor redondeado (`--r-xl`) con cabecera «Traza Ingresos», secciones en píldora y contenido.
+- **Paleta:** fondo azul grisáceo, superficies blancas, azul acero (#315E85) como acento y verde suave
+  para lo completado. Valores en `src/styles/tokens.css`.
+- **Tipografía:** Arial / Helvetica. Sin rótulos en mayúsculas.
+- **Controles:** botones, campos y selectores en píldora; tablas redondeadas con cabecera suave.
+- **Tema:** claro por defecto; «Según el sistema» y oscuro siguen disponibles en el selector.

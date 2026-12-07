@@ -2,7 +2,7 @@
  * Tema claro / oscuro (DISENO-VISUAL.md, rev. 3).
  *
  * - <TemaProvider>: lee y guarda la preferencia en localStorage (`traza.tema` = "sistema" | "claro" |
- *   "oscuro", con try/catch: sin almacenamiento se usa "sistema") y la aplica como `data-theme` en
+ *   "oscuro", con try/catch: sin preferencia o sin almacenamiento se usa "claro") y la aplica como `data-theme` en
  *   <html>. "sistema" quita el atributo y deja que mande `prefers-color-scheme` (ver tokens.css).
  * - <SelectorTema>: control segmentado compacto de 3 opciones con íconos (radiogroup accesible,
  *   flechas para moverse). Debe ir dentro de <TemaProvider>.
@@ -20,9 +20,9 @@ const ETIQUETA: Record<PreferenciaTema, string> = { sistema: "Según el sistema"
 function leer(): PreferenciaTema {
   try {
     const v = window.localStorage.getItem(CLAVE);
-    return v === "claro" || v === "oscuro" || v === "sistema" ? v : "sistema";
+    return v === "claro" || v === "oscuro" || v === "sistema" ? v : "claro";
   } catch {
-    return "sistema";
+    return "claro";
   }
 }
 

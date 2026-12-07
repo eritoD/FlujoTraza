@@ -35,5 +35,5 @@
   .tabla td:first-child, .tabla td.cAccion, .tabla td[data-etiqueta="Causa"] { grid-column: 1 / -1; }
   .tabla td.cAccion { width: auto; }
   .acciones { flex-direction: row; flex-wrap: wrap; }
-  .tabla td[data-etiqueta]::before { content: attr(data-etiqueta); display: block; font-size: 11px; text-transform: uppercase; letter-spacing: .05em; color: var(--muted); margin-bottom: 4px; }
+  .tabla td[data-etiqueta]::before { content: attr(data-etiqueta); display: block; font-size: 11px; color: var(--muted); margin-bottom: 4px; }
 }

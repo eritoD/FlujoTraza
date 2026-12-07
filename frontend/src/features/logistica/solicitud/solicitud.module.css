@@ -11,11 +11,11 @@
 .titulo h1 { margin: 0; font-size: var(--t-xl); font-weight: 600; color: var(--fg); letter-spacing: -0.01em; text-wrap: balance; }
 .titulo :global(.mono) { color: var(--fg-2); }
 .encabezado > :global(.sub) { margin: -10px 0 0; font-size: 13px; }
-.modalidad { font-size: 11px; text-transform: uppercase; letter-spacing: .05em; color: var(--muted); border: 1px solid var(--line-strong); border-radius: var(--r-pill); padding: 0 8px; font-weight: 600; }
+.modalidad { font-size: 11px; color: var(--muted); border: 1px solid var(--line-strong); border-radius: var(--r-pill); padding: 0 8px; font-weight: 600; }
 /* Franja de datos con la forma de .dr-facts (sin heredar su regla "div span", que alteraría el plazo). */
 .datos { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px 16px; padding: 12px 0; border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); }
 .datos > div { min-width: 0; }
-.etq { display: block; font-size: 11px; text-transform: uppercase; letter-spacing: .05em; color: var(--muted); margin-bottom: 2px; }
+.etq { display: block; font-size: 11px; color: var(--muted); margin-bottom: 2px; }
 @media (max-width: 520px) { .datos { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 .datos small { display: block; color: var(--muted); font-size: 12px; }
 .datos b { display: block; font-weight: 500; font-size: 13.5px; }
@@ -29,19 +29,19 @@
 /* Acción principal */
 .accion { display: flex; justify-content: space-between; align-items: center; gap: 16px 24px; padding: 18px 20px; flex-wrap: wrap; }
 .accionTexto { flex: 1 1 320px; min-width: 0; }
-.accionTexto h2 { margin: 0 0 4px; font-size: 11px; text-transform: uppercase; letter-spacing: .08em; color: var(--accent-ink); font-weight: 600; }
+.accionTexto h2 { margin: 0 0 4px; font-size: 11px; color: var(--accent-ink); font-weight: 600; }
 .accionTexto p { margin: 0; color: var(--fg-2); }
 .accionTexto .nota { margin-top: 6px; color: var(--warn-ink); font-size: 13px; }
 .accionBotones { display: flex; flex-direction: column; align-items: stretch; gap: 8px; flex: 0 1 300px; min-width: 0; }
-.botonGrande { height: 42px; font-size: 14.5px; padding: 0 20px; border-radius: var(--r); }
+.botonGrande { height: 42px; font-size: 14.5px; padding: 0 22px; }
 .accionBotones :global(.btn) { white-space: normal; line-height: 1.2; }
 .secundarias { display: flex; gap: 16px; justify-content: center; flex-wrap: wrap; }
 
 /* Alternar Qué preparar / Por técnico */
-.alternar { display: inline-flex; gap: 2px; padding: 3px; border: 0; border-radius: var(--r); background: var(--surface-3); align-self: center; }
-.alternar button { height: 30px; padding: 0 14px; border: 0; border-radius: 6px; background: transparent; color: var(--fg-2); cursor: pointer; font-size: 13px; white-space: nowrap; }
+.alternar { display: inline-flex; gap: 2px; padding: 3px; border: 0; border-radius: var(--r-pill); background: var(--surface-3); align-self: center; }
+.alternar button { height: 30px; padding: 0 14px; border: 0; border-radius: var(--r-pill); background: transparent; color: var(--fg-2); cursor: pointer; font-size: 13px; white-space: nowrap; }
 .alternar button:hover { color: var(--fg); background: var(--surface-2); }
-.alternar button[aria-pressed="true"] { background: var(--surface); color: var(--fg); font-weight: 600; box-shadow: var(--sombra-panel); }
+.alternar button[aria-pressed="true"] { background: var(--btn-primario); color: var(--on-accent); font-weight: 600; }
 .alternar button:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
 .pista { margin: 10px 16px 0; color: var(--warn-ink); font-size: 13px; }
 .seccion { padding-top: 10px; }
@@ -78,7 +78,7 @@
 .comentario span { font-style: italic; color: var(--fg-2); }
 
 /* Diálogo de faltante */
-.dialogo { border: 1px solid var(--line); border-radius: var(--r-lg); box-shadow: var(--sombra-flotante); padding: 0; background: var(--surface); color: var(--fg); width: min(440px, calc(100vw - 32px)); }
+.dialogo { border: 1px solid var(--line); border-radius: var(--r-xl); box-shadow: var(--sombra-flotante); padding: 0; background: var(--surface); color: var(--fg); width: min(440px, calc(100vw - 32px)); }
 .dialogo::backdrop { background: var(--scrim); backdrop-filter: blur(2px); }
 .dialogoCuerpo { padding: 18px 20px; display: grid; gap: 12px; }
 .dialogoCuerpo h2 { margin: 0; font-size: 16px; font-weight: 600; }
@@ -97,7 +97,7 @@
   .tablaApilable td.acciones { grid-column: 1 / -1; white-space: normal; display: flex; flex-wrap: wrap; gap: 8px; }
   .tablaApilable td.acciones:empty { display: none; }
   .acciones > * + * { margin-left: 0; }
-  .tablaApilable td[data-etiqueta]::before { content: attr(data-etiqueta); display: block; font-size: 11px; text-transform: uppercase; letter-spacing: .05em; color: var(--muted); margin-bottom: 2px; }
+  .tablaApilable td[data-etiqueta]::before { content: attr(data-etiqueta); display: block; font-size: 11px; color: var(--muted); margin-bottom: 2px; }
   .accionBotones { flex-basis: 100%; }
   .eventos li { grid-template-columns: minmax(0, 1fr); gap: 2px; }
 }
